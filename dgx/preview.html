@@ -24,18 +24,20 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..700;1,6..96,400..700&family=JetBrains+Mono:wght@400;500&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-/* Palette: 60/30/10. Black does most of the page, white does the rest (light sections, cards, type), and one Klein blue is kept for things you can press. */
+/* Palette: black and paper carry 90% of the page. Two loud colours, Klein blue and acid lime, get whole blocks to themselves instead of being sprinkled: the blue owns Clients, the lime owns the ticker, the offer card and every button. */
 :root{
   --void:#0A0A0A;
   --panel:#141414;
   --hair:rgba(245,245,243,.11);
   --cream:#F5F5F3;
   --muted:#8A8A8A;
-  --ember:#2B3BFF;
-  --ember-2:#8C95FF;
+  --ember:#D4FF3A;
+  --ember-2:#D4FF3A;
   --steel:#F5F5F3;
-  --sage:#F5F5F3;
-  --rose:#2B3BFF;
+  --sage:#D4FF3A;
+  --rose:#FF3B30;
+  --blue:#2B3BFF;
+  --lime:#D4FF3A;
   --sans:"Archivo","Helvetica Neue",Arial,sans-serif;
   --serif:"Bodoni Moda","Didot","Bodoni 72",Georgia,serif;
   --body:"Manrope",system-ui,-apple-system,"Segoe UI",sans-serif;
@@ -65,8 +67,8 @@ section{position:relative;padding:clamp(80px,11vw,150px) 0}
 .btn{display:inline-flex;align-items:center;gap:12px;font-family:var(--body);font-weight:700;font-size:15px;text-decoration:none;padding:8px 8px 8px 22px;border-radius:999px;border:1px solid transparent;cursor:pointer;transition:transform .25s ease,box-shadow .25s ease,background .25s ease}
 .btn i{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;font-style:normal;transition:transform .25s ease}
 .btn:hover i{transform:rotate(-45deg)}
-.btn-ember{background:var(--ember);color:#fff;box-shadow:0 10px 40px -10px rgba(43,59,255,0.42)}
-.btn-ember i{background:#fff;color:var(--ember)}
+.btn-ember{background:var(--ember);color:#0A0A0A;box-shadow:0 10px 40px -10px rgba(43,59,255,0.42)}
+.btn-ember i{background:#0A0A0A;color:var(--lime)}
 .btn-ember:hover{transform:translateY(-2px);box-shadow:0 18px 50px -12px rgba(43,59,255,0.51)}
 .btn-glass{background:rgba(244,239,232,.06);border-color:var(--hair);color:var(--cream);padding:8px 22px 8px 8px}
 .btn-glass i{background:var(--cream);color:var(--void)}
@@ -546,17 +548,43 @@ footer .brand{padding:0}
 footer .brand .logo{height:18px}
 .horizon .big-logo{position:absolute;left:50%;bottom:8%;transform:translateX(-50%);width:clamp(220px,34vw,520px);height:auto;opacity:.12;filter:drop-shadow(0 0 30px rgba(43,59,255,0.21))}
 
-/* white sections (the 30%) */
-#clients,#faq{--void:#F5F5F3;--panel:#FFFFFF;--cream:#0A0A0A;--muted:#5E5E5E;--hair:rgba(10,10,10,.12);background:#F5F5F3;color:#0A0A0A}
-#clients .client{background:#fff;border-color:rgba(10,10,10,.1)}
-#clients .client:hover{border-color:#0A0A0A}
-#clients .client .tags span{border-color:rgba(10,10,10,.14);color:#3A3A3A}
-#clients .client .tags span.hot{border-color:var(--ember);color:var(--ember)}
-#clients .more{background:#0A0A0A;color:#F5F5F3;border:0}
-#clients .more p,#clients .more span{color:#BDBDBD}
-#clients .reach strong{color:#0A0A0A}
-#faq details{border-color:rgba(10,10,10,.12)}
+/* loud blocks */
+.hero-h .ember-text{color:#0A0A0A;background:var(--lime);padding:0 .14em;margin-left:-.04em;-webkit-box-decoration-break:clone;box-decoration-break:clone;border-radius:4px}
+.band{background:var(--lime);color:#0A0A0A;border:0;--hair:rgba(10,10,10,.16);--muted:#2A2A2A;--cream:#0A0A0A}
+.band .stat strong,.band .stat .ember-text{color:#0A0A0A}
+.marquee{border-bottom:0}
+.marquee .s{color:var(--lime)} .marquee .star{color:var(--blue)}
+#clients{--void:var(--blue);--panel:#2434F2;--cream:#FFFFFF;--muted:rgba(255,255,255,.74);--hair:rgba(255,255,255,.22);background:var(--blue);color:#fff}
+#clients h2 .s{color:var(--lime)}
+#clients .label b{color:var(--lime)}
+#clients .client{background:#2232EC;border-color:rgba(255,255,255,.18)}
+#clients .client:hover{border-color:var(--lime);transform:translateY(-3px) rotate(-.4deg)}
+#clients .client::before{display:none}
+#clients .client .tags span{border-color:rgba(255,255,255,.3);color:#fff}
+#clients .reach{background:#0A0A0A;border:0}
+#clients .reach strong{color:var(--lime)}
+#clients .more{background:#0A0A0A;border:0}
+#clients .more .btn:not(.btn-ember){border-color:rgba(255,255,255,.25)}
+#start .offer{background:var(--lime);border:0;color:#0A0A0A;--cream:#0A0A0A;--muted:#2C2C2C;--hair:rgba(10,10,10,.16);--panel:rgba(10,10,10,.06)}
+#start .offer .label b{color:var(--blue)}
+#start .how .c{background:rgba(10,10,10,.06);border-color:rgba(10,10,10,.12)}
+#start .how .c .s{color:var(--blue)}
+#start .planet{background:#0A0A0A;box-shadow:none}
+#start .offer .btn-ember{background:#0A0A0A;color:var(--lime)}
+#start .offer .btn-ember i{background:var(--lime);color:#0A0A0A}
+#studio,#faq{--void:#F5F5F3;--panel:#FFFFFF;--cream:#0A0A0A;--muted:#5E5E5E;--hair:rgba(10,10,10,.12);background:#F5F5F3;color:#0A0A0A}
+#studio .monogram{background:var(--blue);color:#fff;border:0}
+#studio .counts strong{color:#0A0A0A}
 #faq summary::after{color:#0A0A0A;border-color:rgba(10,10,10,.2)}
+#faq details[open] summary::after{background:var(--blue);color:#fff;border-color:var(--blue)}
+.psteps .fill{background:var(--lime);box-shadow:0 0 10px rgba(212,255,58,.5)}
+.psteps li.done::before{background:var(--lime);border-color:var(--lime)}
+.psteps li.on::before{background:var(--blue);border-color:#fff;box-shadow:0 0 0 6px rgba(43,59,255,.3)}
+.pstage{background:radial-gradient(90% 70% at 85% 0%,rgba(43,59,255,.35),transparent 60%),var(--panel)}
+.horizon::before{box-shadow:0 -1px 0 rgba(212,255,58,.9),0 -30px 120px -10px rgba(43,59,255,.55)}
+#start .planet{display:none}
+#studio .label b,#faq .label b{color:var(--blue)}
+.c-cap{background:var(--lime)}.c-vid{background:var(--blue)}.c-fx{background:#F5F5F3}.c-vo{background:#9FB82C}.c-mu{background:#5B67FF}
 </style>
 </head>
 <body>
