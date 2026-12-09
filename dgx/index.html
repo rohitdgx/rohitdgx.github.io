@@ -459,6 +459,16 @@ footer a:hover{color:var(--cream)}
 
 /* lightbox */
 dialog{border:0;padding:0;background:transparent;max-width:min(94vw,1100px);margin:auto;overflow:visible;color:var(--cream)}
+.igpick{width:min(92vw,420px);padding:26px;border-radius:26px;background:var(--panel);border:1px solid var(--hair);box-shadow:0 40px 120px -30px rgba(255,91,31,.45)}
+.igpick h3{font-family:var(--body);font-weight:700;font-size:21px}
+.igpick p{color:var(--muted);font-size:14.5px;margin:6px 0 18px}
+.igpick .who{display:grid;grid-template-columns:44px 1fr auto;gap:14px;align-items:center;padding:14px;border-radius:18px;border:1px solid var(--hair);background:rgba(244,239,232,.03);color:var(--cream);text-decoration:none;margin-top:10px;transition:border-color .2s ease,background .2s ease}
+.igpick .who:hover,.igpick .who:focus-visible{border-color:rgba(255,160,90,.55);background:rgba(255,91,31,.08)}
+.igpick .m{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-family:var(--serif);font-style:italic;font-size:20px;background:radial-gradient(circle at 30% 25%,rgba(255,160,90,.45),rgba(255,91,31,.12) 55%,#141416);border:1px solid var(--hair)}
+.igpick b{display:block;font-size:16px}
+.igpick small{color:var(--muted);font-family:var(--mono);font-size:12px}
+.igpick .who i{font-style:normal;color:var(--ember-2)}
+.igpick .x{margin-top:16px;width:100%;padding:11px;border-radius:999px;background:transparent;border:1px solid var(--hair);color:var(--muted);font-family:var(--mono);font-size:12px;letter-spacing:.08em;cursor:pointer}
 dialog::backdrop{background:rgba(4,4,5,.9);backdrop-filter:blur(8px)}
 dialog video{max-height:80vh;width:auto;margin:0 auto;border-radius:20px;background:#000;box-shadow:0 40px 120px -30px rgba(255,91,31,.5)}
 dialog .bar{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-top:14px}
@@ -845,7 +855,7 @@ footer .brand .logo{height:18px}
       <details><summary>What do I need to send?</summary><p>Raw footage. A phone recording works. If you don't know what to say, we give you hooks and topics before you record.</p></details>
       <details><summary>Which platforms do you edit for?</summary><p>Instagram Reels, TikTok, YouTube Shorts, X and LinkedIn, plus long-form YouTube and ads for Meta and TikTok.</p></details>
       <details><summary>Do you work with agencies?</summary><p>Yes. We work white-label as your overflow team, in your style and under your brand, so you can take on more clients.</p></details>
-      <details><summary>How do I reach you?</summary><p>WhatsApp us on +91 97627 43910, or DM us on Instagram @rohit_motions or X @EditzByAndrew. We reply fast.</p></details>
+      <details><summary>How do I reach you?</summary><p>WhatsApp us on +91 97627 43910, or DM us on Instagram (@rohit_motions or @jeniusxaep) or X @EditzByAndrew. We reply fast.</p></details>
       <details><summary>How much does it cost?</summary><p>It depends on volume and style. We quote after a short call, once we know how many videos you need each month. We start with a test edit so you can judge the quality first.</p></details>
     </div>
   </div>
@@ -858,7 +868,7 @@ footer .brand .logo{height:18px}
     <p class="lede">Send us one clip. We'll show you what it looks like when it's built to be watched.</p>
     <div class="cta-row">
       <a class="btn btn-ember" href="https://wa.me/919762743910?text=Hi%20DGX%20Studio%2C%20I%27d%20like%20a%20test%20edit" target="_blank" rel="noopener">WhatsApp us<i>↗</i></a>
-      <a class="btn btn-glass" href="https://ig.me/m/rohit_motions" target="_blank" rel="noopener"><i>◎</i>DM on Instagram</a>
+      <a class="btn btn-glass" href="https://ig.me/m/rohit_motions" target="_blank" rel="noopener" data-igpick><i>◎</i>DM on Instagram</a>
       <a class="btn btn-glass" href="https://x.com/EditzByAndrew" target="_blank" rel="noopener"><i>𝕏</i>Message on X</a>
     </div>
     <p class="label" style="margin-top:22px">WhatsApp · +91 97627 43910</p>
@@ -874,12 +884,20 @@ footer .brand .logo{height:18px}
     <nav aria-label="Social">
       <a href="https://wa.me/919762743910?text=Hi%20DGX%20Studio%2C%20I%27d%20like%20a%20test%20edit" target="_blank" rel="noopener">WhatsApp · +91 97627 43910</a>
       <a href="https://www.instagram.com/rohit_motions/" target="_blank" rel="noopener">Instagram · @rohit_motions</a>
+      <a href="https://www.instagram.com/jeniusxaep/" target="_blank" rel="noopener">Instagram · @jeniusxaep</a>
       <a href="https://x.com/EditzByAndrew" target="_blank" rel="noopener">X · @EditzByAndrew</a>
     </nav>
     <span class="label">© 2026 DGX Studio</span>
   </div>
 </footer>
 
+<dialog id="igpick" class="igpick" aria-labelledby="igpickTitle">
+  <h3 id="igpickTitle">Who do you want to message?</h3>
+  <p>Both of us run DGX Studio. Pick either one.</p>
+  <a class="who" href="https://ig.me/m/rohit_motions" target="_blank" rel="noopener"><span class="m">R</span><span><b>Rohit</b><small>@rohit_motions</small></span><i>↗</i></a>
+  <a class="who" href="https://ig.me/m/jeniusxaep" target="_blank" rel="noopener"><span class="m">J</span><span><b>Jashan</b><small>@jeniusxaep</small></span><i>↗</i></a>
+  <button type="button" class="x" data-close>Close</button>
+</dialog>
 <dialog id="lb" aria-label="Video player">
   <video id="lbVideo" controls playsinline></video>
   <div class="bar"><span class="label" id="lbCap"></span><button class="close" id="lbClose" type="button">Close ✕</button></div>
@@ -957,6 +975,15 @@ footer .brand .logo{height:18px}
   snd.addEventListener("click",function(){reel.muted=!reel.muted;snd.textContent=reel.muted?"Sound on":"Sound off";var p=reel.play();if(p&&p.catch)p.catch(function(){});});
 
 
+
+  // Instagram: let the visitor pick Rohit or Jashan
+  (function(){
+    var d=document.getElementById("igpick");
+    if(!d||typeof d.showModal!=="function")return;
+    document.querySelectorAll("[data-igpick]").forEach(function(a){a.addEventListener("click",function(e){e.preventDefault();d.showModal();});});
+    d.addEventListener("click",function(e){if(e.target===d||e.target.hasAttribute("data-close"))d.close();});
+    d.querySelectorAll(".who").forEach(function(a){a.addEventListener("click",function(){d.close();});});
+  })();
   // process section: scroll-driven workflow
   (function(){
     var track=document.getElementById("procTrack"),stage=document.getElementById("pStage"),list=document.getElementById("pSteps");
