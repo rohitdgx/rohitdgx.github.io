@@ -125,12 +125,8 @@ button.chip-s:hover{background:rgba(0,0,0,.7)}
 .f1{left:-30%;top:14%}
 .f2{right:-24%;bottom:20%}
 /* hero showreel as a taped print with a scrapbook collage behind it */
-.print{position:relative;margin:0;padding:10px 10px 0;background:#F3EEE5;border-radius:5px;transform:rotate(-2.5deg);box-shadow:0 50px 110px -30px rgba(255,91,31,.35),0 40px 80px -30px rgba(0,0,0,.95);transition:transform .7s cubic-bezier(.2,.8,.2,1);animation:printIn 1s cubic-bezier(.2,.8,.2,1) both}
-.print:hover{transform:rotate(0deg) scale(1.025)}
-.print .screen{border-radius:3px;border:0;box-shadow:none}
-.print figcaption{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:11px 4px 13px;color:#141210}
-.cap-t{font-family:var(--serif);font-style:italic;font-size:25px;line-height:1}
-.cap-m{font-family:var(--mono);font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:#6B645B;white-space:nowrap}
+.print{position:relative;margin:0;padding:0;background:none;border-radius:26px;box-shadow:0 50px 110px -40px rgba(255,91,31,.35),0 40px 80px -30px rgba(0,0,0,.95);animation:printIn .9s cubic-bezier(.2,.8,.2,1) both}
+.print .screen{border-radius:26px;border:1px solid var(--hair);overflow:hidden}
 .print .tape{position:absolute;z-index:3;top:-13px;left:50%;width:116px;height:30px;margin-left:-58px;background:rgba(255,91,31,.86);transform:rotate(-5deg);box-shadow:0 2px 6px rgba(0,0,0,.3);animation:tapeIn .35s .85s cubic-bezier(.2,.8,.2,1) both}
 .fan{position:absolute;z-index:-1;top:9%;left:15%;width:70%;padding:7px 7px 24px;background:#E7E1D6;border-radius:4px;box-shadow:0 30px 60px -18px rgba(0,0,0,.95)}
 .fan img{display:block;width:100%;aspect-ratio:9/16;object-fit:cover;filter:saturate(.8) contrast(1.02)}
@@ -146,11 +142,7 @@ button.chip-s:hover{background:rgba(0,0,0,.7)}
 .stampo text{font-family:var(--mono);font-size:9.6px;letter-spacing:.16em;fill:currentColor}
 .stampo .mid{font-family:var(--serif);font-style:italic;font-size:17px;letter-spacing:0}
 .stampo .spin{transform-origin:60px 60px;animation:spin2 16s linear infinite}
-.stage .float{background:#F3EEE5;color:#141210;border:0;border-radius:4px;box-shadow:0 18px 40px -14px rgba(0,0,0,.9)}
-.stage .float span{color:#6B645B}
-.stage .f1{transform:rotate(-5deg)}.stage .f2{transform:rotate(4deg)}
-.stage .float::before{content:"";position:absolute;top:-9px;left:50%;width:46px;height:16px;margin-left:-23px;background:rgba(240,228,190,.8);transform:rotate(3deg)}
-@keyframes printIn{from{opacity:0;transform:translateY(-40px) rotate(-9deg) scale(1.06)}to{opacity:1;transform:rotate(-2.5deg)}}
+@keyframes printIn{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
 @keyframes tapeIn{from{opacity:0;transform:rotate(-5deg) scale(1.6)}to{opacity:1;transform:rotate(-5deg)}}
 @keyframes fanOut{from{opacity:0;transform:rotate(0) translateX(0)}to{opacity:1;transform:rotate(var(--r)) translateX(var(--x))}}
 @keyframes stripIn{from{opacity:0;transform:translateY(30px) rotate(20deg)}to{opacity:1;transform:rotate(9deg)}}
@@ -597,20 +589,13 @@ footer .brand .logo{height:18px}
       </div>
     </div>
     <div class="stage">
-      <div class="fan fan-a" aria-hidden="true"><img src="media/stoic-talking-head.jpg" alt=""></div>
-      <div class="fan fan-b" aria-hidden="true"><img src="media/ford-dealer-reel.jpg" alt=""></div>
-      <div class="strip" aria-hidden="true"><img src="media/creator-hook-reel.jpg" alt=""><img src="media/apple-ui-finance.jpg" alt=""><img src="media/kinetic-promo.jpg" alt=""></div>
-      <div class="note" aria-hidden="true">this is us<svg viewBox="0 0 60 40"><path d="M4 6 C 22 4, 44 12, 52 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M44 28 L52 33 L54 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
       <figure class="print">
-        <span class="tape" aria-hidden="true"></span>
         <div class="screen">
           <video id="reel" src="media/showreel.mp4?v=4" poster="media/showreel.jpg?v=4" autoplay muted loop playsinline preload="auto" aria-label="DGX Studio showreel"></video>
           <div class="top"><span class="chip-s">● Showreel '26</span><button class="chip-s" id="sound" type="button">Sound on</button></div>
           <div class="bottom"><div class="scrub"><b id="bar"></b></div></div>
         </div>
-        <figcaption><span class="cap-t">Showreel</span><span class="cap-m">Vol. 26 — DGX Studio</span></figcaption>
       </figure>
-      <svg class="stampo" viewBox="0 0 120 120" aria-hidden="true"><defs><path id="stampPath" d="M60,60 m-44,0 a44,44 0 1,1 88,0 a44,44 0 1,1 -88,0"/></defs><g class="spin"><text><textPath href="#stampPath">NOW BOOKING · DGX STUDIO · 2026 ·</textPath></text></g><circle cx="60" cy="60" r="31" fill="none" stroke="currentColor" stroke-width="1.5"/><text x="60" y="66" text-anchor="middle" class="mid">Vol.26</text></svg>
       <div class="float f1"><strong class="ember-text">30</strong><span>editors</span></div>
       <div class="float f2"><strong>Test edit</strong><span>before you commit</span></div>
     </div>
