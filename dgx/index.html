@@ -125,8 +125,15 @@ button.chip-s:hover{background:rgba(0,0,0,.7)}
 .f1{left:-30%;top:14%}
 .f2{right:-24%;bottom:20%}
 /* hero showreel as a taped print with a scrapbook collage behind it */
-.print{position:relative;margin:0;padding:0;background:none;border-radius:26px;box-shadow:0 50px 110px -40px rgba(255,91,31,.35),0 40px 80px -30px rgba(0,0,0,.95);animation:printIn .9s cubic-bezier(.2,.8,.2,1) both}
-.print .screen{border-radius:26px;border:1px solid var(--hair);overflow:hidden}
+.print{position:relative;margin:0;perspective:1400px;animation:printIn .9s cubic-bezier(.2,.8,.2,1) both}
+.amb{position:absolute;z-index:-1;left:-24%;top:-12%;width:148%;height:124%;filter:blur(50px) saturate(1.7) brightness(1.1);opacity:.75;pointer-events:none;-webkit-mask-image:radial-gradient(closest-side,#000 45%,transparent 100%);mask-image:radial-gradient(closest-side,#000 45%,transparent 100%)}
+.device{position:relative;padding:9px;border-radius:52px;background:linear-gradient(150deg,#77706a 0%,#26241f 14%,#0c0c0c 46%,#1d1c1a 80%,#6d675f 100%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.16),inset 0 0 0 3px #050505,0 70px 120px -45px rgba(0,0,0,1);transform-style:preserve-3d;transition:transform .6s cubic-bezier(.2,.8,.2,1);will-change:transform}
+.device .key{position:absolute;width:3px;border-radius:2px;background:linear-gradient(90deg,#4a4640,#161514)}
+.device .k1{left:-3px;top:19%;height:6%}.device .k2{left:-3px;top:28%;height:10%}.device .k3{right:-3px;top:25%;height:14%;transform:scaleX(-1)}
+.print .screen{border-radius:43px;border:0;box-shadow:none}
+.island{position:absolute;z-index:4;top:12px;left:50%;width:30%;height:27px;transform:translateX(-50%);background:#000;border-radius:20px}
+.glare{position:absolute;inset:0;z-index:3;pointer-events:none;background:radial-gradient(circle at var(--gx,28%) var(--gy,18%),rgba(255,255,255,.16),transparent 42%),linear-gradient(115deg,rgba(255,255,255,.07) 0%,transparent 38%)}
+.print .screen .top{top:50px}
 .print .tape{position:absolute;z-index:3;top:-13px;left:50%;width:116px;height:30px;margin-left:-58px;background:rgba(255,91,31,.86);transform:rotate(-5deg);box-shadow:0 2px 6px rgba(0,0,0,.3);animation:tapeIn .35s .85s cubic-bezier(.2,.8,.2,1) both}
 .fan{position:absolute;z-index:-1;top:9%;left:15%;width:70%;padding:7px 7px 24px;background:#E7E1D6;border-radius:4px;box-shadow:0 30px 60px -18px rgba(0,0,0,.95)}
 .fan img{display:block;width:100%;aspect-ratio:9/16;object-fit:cover;filter:saturate(.8) contrast(1.02)}
@@ -590,10 +597,15 @@ footer .brand .logo{height:18px}
     </div>
     <div class="stage">
       <figure class="print">
+        <canvas class="amb" id="amb" aria-hidden="true"></canvas>
+        <div class="device" id="device">
+        <i class="key k1" aria-hidden="true"></i><i class="key k2" aria-hidden="true"></i><i class="key k3" aria-hidden="true"></i>
         <div class="screen">
+          <span class="island" aria-hidden="true"></span><span class="glare" id="glare" aria-hidden="true"></span>
           <video id="reel" src="media/showreel.mp4?v=4" poster="media/showreel.jpg?v=4" autoplay muted loop playsinline preload="auto" aria-label="DGX Studio showreel"></video>
           <div class="top"><span class="chip-s">● Showreel '26</span><button class="chip-s" id="sound" type="button">Sound on</button></div>
           <div class="bottom"><div class="scrub"><b id="bar"></b></div></div>
+        </div>
         </div>
       </figure>
       <div class="float f1"><strong class="ember-text">30</strong><span>editors</span></div>
@@ -888,6 +900,18 @@ footer .brand .logo{height:18px}
   <div class="bar"><span class="label" id="lbCap"></span><button class="close" id="lbClose" type="button">Close ✕</button></div>
 </dialog>
 
+<script>
+(function(){
+  var v=document.getElementById("reel"),c=document.getElementById("amb"),d=document.getElementById("device"),g=document.getElementById("glare");
+  if(c&&v){var x=c.getContext("2d");c.width=36;c.height=64;var last=0;
+    (function draw(t){if(t-last>90&&v.readyState>=2){try{x.drawImage(v,0,0,36,64);}catch(e){}last=t;}requestAnimationFrame(draw);})(0);}
+  if(d&&window.matchMedia&&!matchMedia("(prefers-reduced-motion: reduce)").matches&&matchMedia("(pointer:fine)").matches){
+    window.addEventListener("mousemove",function(e){var r=d.getBoundingClientRect();var px=(e.clientX-(r.left+r.width/2))/innerWidth,py=(e.clientY-(r.top+r.height/2))/innerHeight;
+      d.style.transform="rotateY("+(px*20).toFixed(2)+"deg) rotateX("+(-py*14).toFixed(2)+"deg)";
+      g.style.setProperty("--gx",(45+px*90).toFixed(1)+"%");g.style.setProperty("--gy",(25+py*90).toFixed(1)+"%");},{passive:true});
+  }
+})();
+</script>
 <script>
 (function(){
   var works=[
