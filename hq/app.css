@@ -468,3 +468,9 @@ a.btn,a.chip,a.vcard,a.li,.nav a{text-decoration:none}
 .cwc li{display:flex;align-items:center;gap:9px;font-size:13px;color:var(--muted)}
 .cwc li i{width:7px;height:7px;border-radius:50%;flex:none}
 .cwc li b{margin-left:auto;color:var(--text,#fff);font-weight:600;font-variant-numeric:tabular-nums}
+
+/* Speed: no live blur behind bars and popups (heavy on low-end phones) */
+.top{background:#08080A;backdrop-filter:none}
+.scrim{backdrop-filter:none;background:rgba(4,4,6,.82)}
+.side{backdrop-filter:none}
+@media (pointer:coarse){.tilt{transform:none!important}}
