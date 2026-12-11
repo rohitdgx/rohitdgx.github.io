@@ -1,5 +1,5 @@
-import { store, STAGES, H, D, now, DEMO } from "./data.js?v=7";
-import { renderReview } from "./review.js?v=7";
+import { store, STAGES, H, D, now, DEMO } from "./data.js?v=8";
+import { renderReview } from "./review.js?v=8";
 
 /* ---------- tiny helpers ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -171,8 +171,9 @@ function pendingPage(u) {
 /* ---------- login ---------- */
 function loginLive() {
   return `<div class="login"><section class="left"><img src="logo.png" alt="DGX" style="height:26px;width:auto;align-self:flex-start;margin-bottom:34px">
-  <h1>Every edit, every editor,<br><em>one room.</em></h1>
-  <p class="lede" style="font-size:16px">DGX HQ is where our editors pick up work, ship drafts and get reviewed, and where clients watch their videos move from raw files to approved.</p>
+  <h1>Great editors.<br>Serious clients.<br><em>One place.</em></h1>
+  <p class="lede" style="font-size:16px;max-width:52ch">Clients struggle to find editors who deliver quality on time. Good editors struggle to find clients with steady, serious work. DGX HQ brings both together.</p>
+  <div class="pitch"><div><b>For clients</b><span>Hand-picked editors who passed a paid trial, and every video tracked from raw files to approved.</span></div><div><b>For editors</b><span>Verified clients, clear briefs and regular work, with payouts tracked for every video.</span></div></div>
   <div class="row" style="margin-top:30px;gap:10px"><a class="btn sec" href="#/apply">Join as an editor</a><button class="btn ghost" data-act="client-signup">Sign up as a client</button></div>
   <p class="dim" style="margin-top:18px;font-size:12.5px">Just looking? <a href="?demo#/login" style="color:var(--ember-2)">Open the demo</a> with sample data.</p></section>
   <section class="rside"><div class="monolith card tilt pad" data-k="6"><div class="lift"><h2>Sign in</h2><p class="muted" style="margin:6px 0 18px;font-size:13px">Use the email you signed up with. New accounts need approval from DGX before they can see anything.</p>
@@ -191,8 +192,9 @@ function loginPage() {
   const row = (u, sub) => `<button class="who-btn" data-act="login" data-id="${u.id}">${av(u)}<div><b>${esc(u.name)}</b><span>${esc(sub)}</span></div></button>`;
   return `<div class="login">
   <section class="left"><img src="logo.png" alt="DGX" style="height:26px;width:auto;align-self:flex-start;margin-bottom:34px">
-  <h1>Every edit, every editor,<br><em>one room.</em></h1>
-  <p class="lede" style="font-size:16px">DGX HQ is where our editors pick up work, ship drafts and get reviewed, and where clients watch their videos move from raw files to delivered.</p>
+  <h1>Great editors.<br>Serious clients.<br><em>One place.</em></h1>
+  <p class="lede" style="font-size:16px;max-width:52ch">Clients struggle to find editors who deliver quality on time. Good editors struggle to find clients with steady, serious work. DGX HQ brings both together.</p>
+  <div class="pitch"><div><b>For clients</b><span>Hand-picked editors who passed a paid trial, and every video tracked from raw files to approved.</span></div><div><b>For editors</b><span>Verified clients, clear briefs and regular work, with payouts tracked for every video.</span></div></div>
   <div class="chips3d"><div class="chip3"><b>${db.users.filter((u) => u.role === "editor").length}</b>editors</div><div class="chip3"><b>${db.clients.length}</b>clients</div><div class="chip3"><b>${db.videos.filter((v) => v.stage !== "delivered").length}</b>videos in motion</div></div>
   <div class="row" style="margin-top:30px;gap:10px"><a class="btn sec" href="#/apply">Join as an editor</a><button class="btn ghost" data-act="client-signup">Sign up as a client</button></div></section>
   <section class="rside"><div class="monolith card tilt pad" data-k="8">

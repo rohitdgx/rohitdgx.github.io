@@ -449,3 +449,10 @@ a.btn,a.chip,a.vcard,a.li,.nav a{text-decoration:none}
 .w-person{width:260px;height:340px;margin:-190px 0 0 -130px}
 .w-person .w-tag{bottom:-30px}
 .w-person img.w-char{-webkit-mask-image:linear-gradient(180deg,#000 78%,transparent 100%);mask-image:linear-gradient(180deg,#000 78%,transparent 100%)}
+
+.pitch{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:24px;max-width:560px}
+.pitch div{padding:14px 16px;border-radius:12px;background:var(--panel);border:1px solid var(--hair)}
+.pitch b{display:block;color:var(--cream);font-weight:600;font-size:13.5px;margin-bottom:4px}
+.pitch span{color:var(--muted);font-size:13px;line-height:1.5}
+@media (max-width:1000px){.pitch{grid-template-columns:1fr}}
+.login .left .lede{margin-top:18px}
