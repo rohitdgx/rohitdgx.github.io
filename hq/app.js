@@ -1,5 +1,5 @@
-import { store, STAGES, H, D, now, DEMO } from "./data.js?v=11";
-import { renderReview } from "./review.js?v=11";
+import { store, STAGES, H, D, now, DEMO } from "./data.js?v=12";
+import { renderReview } from "./review.js?v=12";
 
 /* ---------- tiny helpers ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -176,10 +176,12 @@ function loginLive() {
   <p class="lede" style="font-size:16px;max-width:52ch">Clients struggle to find editors who deliver quality on time. Good editors struggle to find clients with steady, serious work. DGX HQ brings both together.</p>
   <div class="pitch"><div><b>For clients</b><span>Hand-picked editors who passed a paid trial, and every video tracked from raw files to approved.</span></div><div><b>For editors</b><span>Verified clients, clear briefs and regular work, with payouts tracked for every video.</span></div></div>
   <div class="row" style="margin-top:30px;gap:10px"><a class="btn sec" href="#/apply">Join as an editor</a><button class="btn ghost" data-act="client-signup">Sign up as a client</button></div>
-  <p class="dim" style="margin-top:18px;font-size:12.5px">Just looking? <a href="?demo#/login" style="color:var(--ember-2)">Open the demo</a> with sample data.</p></section>
-  <section class="rside"><div class="monolith card tilt pad" data-k="6"><div class="lift"><h2>Sign in</h2><p class="muted" style="margin:6px 0 18px;font-size:13px">Use the email you signed up with. New accounts need approval from DGX before they can see anything.</p>
+  <p style="margin-top:16px;font-size:14px">Already have an account? <a href="#" data-act="go-login" style="color:var(--ember-2);font-weight:600">Log in</a></p>
+  <p class="dim" style="margin-top:10px;font-size:12.5px">Just looking? <a href="?demo#/login" style="color:var(--ember-2)">Open the demo</a> with sample data.</p></section>
+  <section class="rside"><div class="monolith card tilt pad" data-k="6"><div class="lift"><h2>Sign in</h2><p class="muted" style="margin:6px 0 18px;font-size:13px">Use the email you signed up with. You only enter your password once: after that you stay signed in on this device until you sign out.</p>
   <form id="lf" class="stack" novalidate><div class="field"><label for="le">Email</label><input id="le" class="inp" type="email" autocomplete="email"></div><div class="field"><label for="lp">Password</label><input id="lp" class="inp" type="password" autocomplete="current-password"></div><div class="err" id="lerr"></div><button class="btn pri" style="height:42px" type="submit">Sign in</button></form><p class="dim" style="margin-top:14px;font-size:12.5px">DGX team member? <a href="#" data-act="team-signup" style="color:var(--ember-2)">Create your team account</a></p></div></div></section></div>`;
 }
+on("go-login", () => { const f = $("#lf"); if (!f) return; f.scrollIntoView({ behavior: "smooth", block: "center" }); setTimeout(() => $("#le")?.focus(), 400); });
 function bindLogin() {
   const f = $("#lf"); if (!f) return;
   f.querySelectorAll("input").forEach((i) => (i.oninput = () => ($("#lerr").textContent = "")));
@@ -566,7 +568,7 @@ on("req-video", () => {
 /* ---------- PUBLIC: apply ---------- */
 function applyPage() {
   const jobs = store.db.jobs.filter((j) => j.open);
-  return `<div class="public"><div class="wrap"><div class="row between"><img src="logo.png" alt="DGX" style="height:22px;width:auto"><a href="#/login" class="btn ghost sm">Team sign in</a></div>
+  return `<div class="public"><div class="wrap"><div class="row between"><img src="logo.png" alt="DGX" style="height:22px;width:auto"><a href="#/login" class="btn ghost sm">Log in</a></div>
   <h1 style="margin-top:60px;font-size:clamp(34px,5vw,58px)">Edit with DGX.</h1><p class="lede" style="font-size:16px">We work with founders, creators and brands worldwide. We only take premium editors, and every editor starts with a paid trial.</p>
   <div class="grid g2" style="margin-top:34px"><div class="card job tilt" data-k="5"><div class="lift"><div class="row between"><span class="tag">Open to all</span></div><h3 style="margin-top:14px">Apply as an editor</h3><p class="muted" style="margin-top:6px;font-size:13px">Short-form, long-form, ads or motion. Send your best work and we'll get back to you on WhatsApp.</p><button class="btn pri" style="margin-top:16px" data-act="apply" data-id="">Apply</button></div></div>${jobs.map((j) => `<div class="card job tilt" data-k="5"><div class="lift"><div class="row between"><span class="tag">${esc(j.type)}</span><span class="mono" style="color:var(--ember-2)">${esc(j.pay)}</span></div><h3 style="margin-top:14px">${esc(j.title)}</h3><p class="muted" style="margin-top:6px;font-size:13px">${esc(j.about)}</p><button class="btn pri" style="margin-top:16px" data-act="apply" data-id="${j.id}">Apply</button></div></div>`).join("") }</div></div></div>`;
 }

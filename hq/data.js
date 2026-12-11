@@ -1,6 +1,6 @@
 // Picks the data backend: ?demo opens the demo with fake data, otherwise the live Supabase database.
 export const DEMO = /[?&]demo\b/.test(location.search);
-const mod = DEMO ? await import("./store.js?v=11") : await import("./sb.js?v=11");
+const mod = DEMO ? await import("./store.js?v=12") : await import("./sb.js?v=12");
 if (!DEMO) await mod.ready;
 export const store = mod.store;
-export { STAGES, H, D, now } from "./store.js?v=11";
+export { STAGES, H, D, now } from "./store.js?v=12";
