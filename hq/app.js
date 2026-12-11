@@ -1,6 +1,5 @@
-import { store, STAGES, H, D, now } from "./store.js?v=5";
-import { renderReview } from "./review.js?v=5";
-import { avatarSVG } from "./avatar.js?v=5";
+import { store, STAGES, H, D, now } from "./store.js?v=6";
+import { renderReview } from "./review.js?v=6";
 
 /* ---------- tiny helpers ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -507,10 +506,10 @@ function applyPage() {
 }
 on("apply", (el) => {
   const j = store.db.jobs.find((x) => x.id === el.dataset.id);
-  modal("Apply: " + j.title, `<div class="grid g2"><div class="field"><label for="an">Name</label><input id="an" class="inp"></div><div class="field"><label for="ae">Email</label><input id="ae" class="inp" type="email"></div></div><div class="field"><label for="ap">Portfolio link</label><input id="ap" class="inp" placeholder="Drive, Behance or Instagram"></div><div class="field"><label for="as">Skills and software</label><input id="as" class="inp" placeholder="e.g. Captions, Premiere, After Effects"></div><div class="grid g2"><div class="field"><label for="ar">Your rate</label><input id="ar" class="inp" placeholder="e.g. ₹900 per reel"></div><div class="field"><label for="ag">You are</label><select id="ag" class="inp"><option value="">Prefer not to say</option><option value="m">Male</option><option value="f">Female</option></select></div></div><div class="err" id="aerr"></div>`,
+  modal("Apply: " + j.title, `<div class="grid g2"><div class="field"><label for="an">Name</label><input id="an" class="inp"></div><div class="field"><label for="ae">Email</label><input id="ae" class="inp" type="email"></div></div><div class="field"><label for="ap">Portfolio link</label><input id="ap" class="inp" placeholder="Drive, Behance or Instagram"></div><div class="field"><label for="as">Skills and software</label><input id="as" class="inp" placeholder="e.g. Captions, Premiere, After Effects"></div><div class="field"><label for="ar">Your rate</label><input id="ar" class="inp" placeholder="e.g. ₹900 per reel"></div><div class="err" id="aerr"></div>`,
     `<button class="btn ghost" data-close>Cancel</button><button class="btn pri" id="ago">Send application</button>`, (s, close) => {
       s.querySelectorAll("input").forEach((i) => (i.oninput = () => ($("#aerr", s).textContent = "")));
-      $("#ago", s).onclick = () => { const name = $("#an", s).value.trim(), email = $("#ae", s).value.trim(), portfolio = $("#ap", s).value.trim(); if (!name || !portfolio) { $("#aerr", s).textContent = "Name and portfolio link are needed."; return; } if (!/^\S+@\S+\.\S+$/.test(email)) { $("#aerr", s).textContent = "Enter a valid email."; return; } store.apply({ jobId: j.id, name, email, portfolio, skills: $("#as", s).value.trim() || "Not given", rate: $("#ar", s).value.trim() || "Not given", gender: $("#ag", s).value }); close(); welcome(name, "Application sent", "We review every application. If it's a fit, you'll get a paid trial edit and then your DGX ID.", $("#ag", s).value); };
+      $("#ago", s).onclick = () => { const name = $("#an", s).value.trim(), email = $("#ae", s).value.trim(), portfolio = $("#ap", s).value.trim(); if (!name || !portfolio) { $("#aerr", s).textContent = "Name and portfolio link are needed."; return; } if (!/^\S+@\S+\.\S+$/.test(email)) { $("#aerr", s).textContent = "Enter a valid email."; return; } store.apply({ jobId: j.id, name, email, portfolio, skills: $("#as", s).value.trim() || "Not given", rate: $("#ar", s).value.trim() || "Not given" }); close(); welcome(name, "Application sent", "We review every application. If it's a fit, you'll get a paid trial edit and then your DGX ID."); };
     });
 });
 
@@ -520,11 +519,22 @@ export function welcome(name, sub, line, gender) {
   const cubes = [[-150, -120], [160, -90], [-170, 110], [150, 130], [0, -170], [10, 170]].map(([x, y], i) => `<div class="w-cube" style="left:${137 + x}px;top:${137 + y}px;--x:${-x * 0.25}px;--y:${-y * 0.25}px;--d:${i * 0.25}s"><i></i><i></i><i></i><i></i><i></i><i></i></div>`).join("");
   const burst = Array.from({ length: 22 }, (_, i) => { const a = (i / 22) * Math.PI * 2, r = 140 + Math.random() * 120; return `<i style="--x:${Math.cos(a) * r}px;--y:${Math.sin(a) * r}px"></i>`; }).join("");
   const d = document.createElement("div"); d.className = "welcome"; d.setAttribute("role", "dialog"); d.setAttribute("aria-label", "Welcome");
-  d.innerHTML = `<div class="w-burst" aria-hidden="true">${burst}</div><div class="w-scene" aria-hidden="true"><div class="w-orbit"><i></i><i></i><i></i></div>${cubes}${gender === "m" || gender === "f" ? `<div class="w-person"><div class="w-pedestal"></div>${avatarSVG(gender)}<div class="w-tag"><b>${esc(name)}</b>${sub ? `<span>${esc(sub)}</span>` : ""}</div></div>` : `<div class="w-badge">${Array.from({ length: 8 }, (_, i) => `<i class="edge" style="--z:${i + 1}"></i>`).join("")}<div class="w-face"><img src="logo.png" alt=""><b>${esc(name)}</b>${sub ? `<span>${esc(sub)}</span>` : ""}</div></div>`}</div>
-  <div class="w-copy"><h2>Welcome to DGX, ${esc(name.split(" ")[0])}</h2><p>${esc(line)}</p><button class="btn pri" style="height:42px;padding:0 22px">Let's go</button></div>`;
+  d.innerHTML = `<div class="w-burst" aria-hidden="true">${burst}</div><div class="w-scene" aria-hidden="true"><div class="w-orbit"><i></i><i></i><i></i></div>${cubes}<div class="w-person"><div class="w-pedestal"></div><img class="w-char" src="welcome-guy.webp" alt=""><div class="w-tag"><b>${esc(name)}</b>${sub ? `<span>${esc(sub)}</span>` : ""}</div></div></div>
+  <div class="w-copy"><h2>Welcome to DGX Studio, ${esc(name.split(" ")[0])}</h2><p>${esc(line)}</p><button class="btn pri" style="height:42px;padding:0 22px">Let's go</button></div>`;
   document.body.appendChild(d);
+  welcomeSound(name.split(" ")[0]);
   const close = () => { d.style.transition = "opacity .35s"; d.style.opacity = "0"; setTimeout(() => d.remove(), 350); };
   d.querySelector(".btn").onclick = close; d.querySelector(".btn").focus();
+}
+function welcomeSound(first) {
+  try {
+    unlockAudio();
+    if (actx) { const t = actx.currentTime + 0.35; [[659, 0], [988, 0.14], [1319, 0.28]].forEach(([f, d]) => { const o = actx.createOscillator(), g = actx.createGain(); o.type = "sine"; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t + d); g.gain.exponentialRampToValueAtTime(0.2, t + d + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.9); o.connect(g).connect(actx.destination); o.start(t + d); o.stop(t + d + 1); }); }
+    if ("speechSynthesis" in window) {
+      const say = () => { const u = new SpeechSynthesisUtterance(`Welcome to DGX Studio, ${first}`); const vs = speechSynthesis.getVoices(); u.voice = vs.find((v) => /en-IN/i.test(v.lang)) || vs.find((v) => /en-GB|en-US/i.test(v.lang)) || null; u.rate = 0.95; u.pitch = 1; speechSynthesis.cancel(); speechSynthesis.speak(u); };
+      setTimeout(say, 1300);
+    }
+  } catch (e) {}
 }
 function maybeWelcome(u) {
   if (!u || u.role === "admin" || u.pending) return; const k = "dgxhq.welcomed." + u.id;
@@ -532,10 +542,10 @@ function maybeWelcome(u) {
   setTimeout(() => welcome(u.name, u.role === "editor" ? u.code : "Client portal", u.role === "editor" ? "Your desk is ready. Claim a video, upload drafts, and answer the alarm when it rings." : "Follow every video from raw files to approved, and review drafts right here.", u.gender), 250);
 }
 on("client-signup", () => {
-  modal("Sign up as a client", `<div class="field"><label for="sb1">Business name</label><input id="sb1" class="inp" placeholder="e.g. Acme Realty"></div><div class="field"><label for="sb2">What do you make?</label><input id="sb2" class="inp" placeholder="e.g. Real estate reels"></div><div class="field"><label for="sb3">Email</label><input id="sb3" class="inp" type="email"></div><div class="field"><label for="sb4">You are</label><select id="sb4" class="inp"><option value="">Prefer not to say</option><option value="m">Male</option><option value="f">Female</option></select></div><div class="err" id="sbe"></div>`,
+  modal("Sign up as a client", `<div class="field"><label for="sb1">Business name</label><input id="sb1" class="inp" placeholder="e.g. Acme Realty"></div><div class="field"><label for="sb2">What do you make?</label><input id="sb2" class="inp" placeholder="e.g. Real estate reels"></div><div class="field"><label for="sb3">Email</label><input id="sb3" class="inp" type="email"></div><div class="err" id="sbe"></div>`,
     `<button class="btn ghost" data-close>Cancel</button><button class="btn pri" id="sbg">Create account</button>`, (s, close) => {
       s.querySelectorAll("input").forEach((i) => (i.oninput = () => ($("#sbe", s).textContent = "")));
-      $("#sbg", s).onclick = () => { const n = $("#sb1", s).value.trim(), em = $("#sb3", s).value.trim(); if (!n) { $("#sbe", s).textContent = "Enter your business name."; return; } if (!/^\S+@\S+\.\S+$/.test(em)) { $("#sbe", s).textContent = "Enter a valid email."; return; } const cid = store.addClient({ name: n, niche: $("#sb2", s).value.trim() || "General", plan: "New client", email: em, pending: true, gender: $("#sb4", s).value }); const cu = store.db.users.find((x) => x.clientId === cid); close(); signIn(cu.id); location.hash = "#/projects"; };
+      $("#sbg", s).onclick = () => { const n = $("#sb1", s).value.trim(), em = $("#sb3", s).value.trim(); if (!n) { $("#sbe", s).textContent = "Enter your business name."; return; } if (!/^\S+@\S+\.\S+$/.test(em)) { $("#sbe", s).textContent = "Enter a valid email."; return; } const cid = store.addClient({ name: n, niche: $("#sb2", s).value.trim() || "General", plan: "New client", email: em, pending: true }); const cu = store.db.users.find((x) => x.clientId === cid); close(); signIn(cu.id); location.hash = "#/projects"; };
     });
 });
 
