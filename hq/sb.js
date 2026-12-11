@@ -32,7 +32,7 @@ async function refresh() {
   const ce = CE.data || [];
   const clients = (C.data || []).map((c) => {
     const cu = profiles.find((p) => p.client_id === c.id && p.role === "client");
-    return { id: c.id, name: c.name, niche: c.niche, plan: c.plan, email: c.email, since: ms(c.since), editors: ce.filter((x) => x.client_id === c.id).map((x) => x.editor_id), pending: cu ? cu.status !== "active" : false };
+    return { id: c.id, name: c.name, niche: c.niche, plan: c.plan, email: c.email, social: c.social || cu?.social, proof: c.proof || cu?.proof, since: ms(c.since), editors: ce.filter((x) => x.client_id === c.id).map((x) => x.editor_id), pending: cu ? cu.status !== "active" : false };
   });
   const vers = VE.data || [], cms = CM.data || [];
   const videos = (V.data || []).map((v) => ({
@@ -47,7 +47,7 @@ async function refresh() {
     updates: (U.data || []).map((u) => ({ id: u.id, editorId: u.editor_id, videoId: u.video_id, text: u.text, at: ms(u.at), kind: u.kind })).sort((a, b) => b.at - a.at),
     alarms: (A.data || []).map((a) => ({ id: a.id, editorId: a.editor_id, by: a.by, at: ms(a.at), status: a.status, reply: a.reply, answeredAt: ms(a.answered_at) })).sort((a, b) => b.at - a.at),
     jobs: (J.data || []).map((j) => ({ id: j.id, title: j.title, type: j.type, pay: j.pay, about: j.about, open: j.open, at: ms(j.at) })).sort((a, b) => b.at - a.at),
-    applications: (AP.data || []).map((a) => ({ id: a.id, jobId: a.job_id, name: a.name, email: a.email, portfolio: a.portfolio, skills: a.skills, rate: a.rate, status: a.status, at: ms(a.at), editorId: (profiles.find((p) => p.email && p.email.toLowerCase() === a.email.toLowerCase()) || {}).id })).sort((a, b) => b.at - a.at),
+    applications: (AP.data || []).map((a) => ({ id: a.id, jobId: a.job_id, name: a.name, email: a.email, portfolio: a.portfolio, social: a.social, skills: a.skills, rate: a.rate, status: a.status, at: ms(a.at), editorId: (profiles.find((p) => p.email && p.email.toLowerCase() === a.email.toLowerCase()) || {}).id })).sort((a, b) => b.at - a.at),
     payouts: (PO.data || []).map((p) => ({ id: p.id, editorId: p.editor_id, videoId: p.video_id, amount: p.amount, status: p.status, at: ms(p.at) })).sort((a, b) => b.at - a.at),
   };
   emit();
@@ -149,7 +149,7 @@ export const store = {
   /* hiring */
   addJob(j) { return run(sb.from("jobs").insert({ title: j.title, type: j.type, pay: j.pay, about: j.about }), "addJob"); },
   toggleJob(id) { const j = db.jobs.find((x) => x.id === id); return run(sb.from("jobs").update({ open: !j.open }).eq("id", id), "toggleJob"); },
-  apply(a) { return run(sb.from("applications").insert({ job_id: a.jobId, name: a.name, email: a.email, portfolio: a.portfolio, skills: a.skills, rate: a.rate }), "apply"); },
+  apply(a) { return run(sb.from("applications").insert({ job_id: a.jobId, name: a.name, email: a.email, portfolio: a.portfolio, social: a.social || "", skills: a.skills, rate: a.rate }), "apply"); },
   async setApp(id, status) {
     const a = db.applications.find((x) => x.id === id);
     await sb.from("applications").update({ status }).eq("id", id);

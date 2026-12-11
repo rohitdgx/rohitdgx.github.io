@@ -2,7 +2,7 @@
 // so an admin ringing an editor in one tab rings the editor in another tab.
 // The same API will later be backed by Supabase.
 
-const KEY = "dgxhq.v7";
+const KEY = "dgxhq.v8";
 const chan = "BroadcastChannel" in window ? new BroadcastChannel("dgxhq") : null;
 const listeners = new Set();
 
@@ -69,8 +69,8 @@ function seed() {
     { id: "j2", title: "Motion graphics editor", type: "Freelance", pay: "₹1,500–2,500 per video", about: "After Effects, UI animation, kinetic type.", open: true, at: t - 1 * D },
   ];
   const applications = [
-    { id: "a1", jobId: "j1", name: "Riya", email: "riya@example.com", portfolio: "drive.google.com/riya-reels", skills: "Captions, talking head, Premiere", rate: "₹900 / reel", status: "new", at: t - 10 * H },
-    { id: "a2", jobId: "j2", name: "Arjun", email: "arjun@example.com", portfolio: "behance.net/arjun-mg", skills: "After Effects, 3D, UI", rate: "₹2,000 / video", status: "new", at: t - 30 * H },
+    { id: "a1", jobId: "j1", name: "Riya", email: "riya@example.com", portfolio: "drive.google.com/riya-reels", social: "instagram.com/riya.edits", skills: "Captions, talking head, Premiere", rate: "₹900 / reel", status: "new", at: t - 10 * H },
+    { id: "a2", jobId: "j2", name: "Arjun", email: "arjun@example.com", portfolio: "behance.net/arjun-mg", social: "instagram.com/arjun.motion", skills: "After Effects, 3D, UI", rate: "₹2,000 / video", status: "new", at: t - 30 * H },
     { id: "a3", jobId: "j1", name: "Meera", email: "meera@example.com", portfolio: "drive.google.com/meera", skills: "Podcast clips, CapCut", rate: "₹600 / reel", status: "trial", at: t - 50 * H },
   ];
   const payouts = [
@@ -133,8 +133,8 @@ export const store = {
   resolve(videoId, cid, val = true) { const v = this.video(videoId); const c = v.comments.find((x) => x.id === cid); if (c) { c.resolved = val; if (val && c.tag === "changes") c.tag = "fixed"; } persist(); },
 
   // clients
-  addClient({ name, niche, plan, email, pending, gender }) {
-    const id = uid("cl"); db.clients.push({ id, name, niche, plan, email, editors: [], since: now(), pending: !!pending });
+  addClient({ name, niche, plan, email, pending, gender, social, proof }) {
+    const id = uid("cl"); db.clients.push({ id, name, niche, plan, email, social, proof, editors: [], since: now(), pending: !!pending });
     db.users.push({ id: uid("c"), role: "client", name, clientId: id, hue: Math.floor(Math.random() * 360), pending: !!pending, gender: gender || "" });
     persist(); return id;
   },

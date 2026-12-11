@@ -267,3 +267,11 @@ end $$;
 
 -- after Rohit and Jashan sign up once, make them admins:
 -- update public.profiles set role = 'admin', status = 'active' where email in ('ROHIT_EMAIL', 'JASHAN_EMAIL');
+
+-- 11 Dec 2026: proof for approval (clients: social + proof of business; editors: social + portfolio)
+alter table public.profiles add column if not exists social text default '';
+alter table public.profiles add column if not exists proof text default '';
+alter table public.clients add column if not exists social text default '';
+alter table public.clients add column if not exists proof text default '';
+alter table public.applications add column if not exists social text default '';
+-- handle_new_user() was replaced to copy meta 'social' and 'proof' into clients and profiles.
