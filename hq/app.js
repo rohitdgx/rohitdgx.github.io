@@ -1,5 +1,5 @@
-import { store, STAGES, H, D, now, DEMO } from "./data.js?v=12";
-import { renderReview } from "./review.js?v=12";
+import { store, STAGES, H, D, now, DEMO } from "./data.js?v=13";
+import { renderReview } from "./review.js?v=13";
 
 /* ---------- tiny helpers ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -98,7 +98,7 @@ function bindTilt(root) {
 /* ---------- routes ---------- */
 const NAV = {
   admin: [
-    ["overview", "Overview", "grid"], ["approvals", "Approvals", "check"], ["progress", "Progress", "feed"], ["clients", "Clients", "brief"], ["editors", "Editors", "users"], ["qc", "Review queue", "film"], ["feed", "Live feed", "bell"],
+    ["overview", "Overview", "grid"], ["approvals", "Approvals", "check"], ["users", "All users", "users"], ["progress", "Progress", "feed"], ["clients", "Clients", "brief"], ["editors", "Editors", "users"], ["qc", "Review queue", "film"], ["feed", "Live feed", "bell"],
     ["g", "Grow"], ["hiring", "Hiring", "hire"], ["leaderboard", "Leaderboard", "trophy"], ["loops", "Revision loops", "loop"], ["payouts", "Payouts", "wallet"],
   ],
   editor: [["desk", "My desk", "desk"], ["progress", "Progress", "feed"], ["pool", "Open videos", "film"], ["myupdates", "My updates", "bell"]],
@@ -134,6 +134,7 @@ function render() {
   const [route, arg] = hash.split("/");
   if (route === "apply") { app.innerHTML = applyPage(); bindTilt(app); return; }
   const u = me();
+  if (route === "dgx-team" && !u && store.mode === "live") { app.innerHTML = loginPage(); bindTilt(app); bindLogin(); teamSignup(); return; }
   if (!u || route === "login" || !route) { if (u && !route) { location.hash = "#/" + HOME[u.role]; return; } if (u && route === "login") { location.hash = "#/" + (u.pending ? "pending" : HOME[u.role]); return; } app.innerHTML = loginPage(); bindTilt(app); bindLogin(); return; }
   if (store.mode === "demo" && u.role === "admin") { sessionStorage.removeItem(SK); location.hash = "#/login"; return; }
   if (u.pending) { app.innerHTML = pendingPage(u); return; }
@@ -179,9 +180,18 @@ function loginLive() {
   <p style="margin-top:16px;font-size:14px">Already have an account? <a href="#" data-act="go-login" style="color:var(--ember-2);font-weight:600">Log in</a></p>
   <p class="dim" style="margin-top:10px;font-size:12.5px">Just looking? <a href="?demo#/login" style="color:var(--ember-2)">Open the demo</a> with sample data.</p></section>
   <section class="rside"><div class="monolith card tilt pad" data-k="6"><div class="lift"><h2>Sign in</h2><p class="muted" style="margin:6px 0 18px;font-size:13px">Use the email you signed up with. You only enter your password once: after that you stay signed in on this device until you sign out.</p>
-  <form id="lf" class="stack" novalidate><div class="field"><label for="le">Email</label><input id="le" class="inp" type="email" autocomplete="email"></div><div class="field"><label for="lp">Password</label><input id="lp" class="inp" type="password" autocomplete="current-password"></div><div class="err" id="lerr"></div><button class="btn pri" style="height:42px" type="submit">Sign in</button></form><p class="dim" style="margin-top:14px;font-size:12.5px">DGX team member? <a href="#" data-act="team-signup" style="color:var(--ember-2)">Create your team account</a></p></div></div></section></div>`;
+  <form id="lf" class="stack" novalidate><div class="field"><label for="le">Email</label><input id="le" class="inp" type="email" autocomplete="email"></div><div class="field"><label for="lp">Password</label><input id="lp" class="inp" type="password" autocomplete="current-password"></div><div class="err" id="lerr"></div><button class="btn pri" style="height:42px" type="submit">Sign in</button></form></div></div></section></div>`;
 }
-on("go-login", () => { const f = $("#lf"); if (!f) return; f.scrollIntoView({ behavior: "smooth", block: "center" }); setTimeout(() => $("#le")?.focus(), 400); });
+on("go-login", () => {
+  modal("Log in", `<p class="muted" style="font-size:13px;margin-bottom:14px">Use the email you signed up with. After this you stay logged in on this device.</p><div class="field"><label for="me1">Email</label><input id="me1" class="inp" type="email" autocomplete="email"></div><div class="field"><label for="mp1">Password</label><input id="mp1" class="inp" type="password" autocomplete="current-password"></div><div class="err" id="merr"></div>`,
+    `<button class="btn ghost" data-close>Cancel</button><button class="btn pri" id="mgo">Log in</button>`, (s, close) => {
+      s.querySelectorAll("input").forEach((i) => { i.oninput = () => ($("#merr", s).textContent = ""); i.onkeydown = (e) => { if (e.key === "Enter") $("#mgo", s).click(); }; });
+      setTimeout(() => $("#me1", s)?.focus(), 50);
+      $("#mgo", s).onclick = async () => { const em = $("#me1", s).value.trim(), pw = $("#mp1", s).value; if (!/^\S+@\S+\.\S+$/.test(em)) { $("#merr", s).textContent = "Enter your email."; return; } if (!pw) { $("#merr", s).textContent = "Enter your password."; return; }
+        const b = $("#mgo", s); b.disabled = true; b.textContent = "Logging in…";
+        try { await store.signIn(em, pw); close(); unlockAudio(); const u = me(); location.hash = "#/" + (u && !u.pending ? HOME[u.role] : "pending"); render(); } catch (err) { $("#merr", s).textContent = /confirm/i.test(err.message) ? "Confirm your email first, then log in." : "Wrong email or password."; b.disabled = false; b.textContent = "Log in"; } };
+    });
+});
 function bindLogin() {
   const f = $("#lf"); if (!f) return;
   f.querySelectorAll("input").forEach((i) => (i.oninput = () => ($("#lerr").textContent = "")));
@@ -189,7 +199,7 @@ function bindLogin() {
     const b = f.querySelector("button"); b.disabled = true; b.textContent = "Signing in…";
     try { await store.signIn(em, pw); unlockAudio(); const u = me(); location.hash = "#/" + (u && !u.pending ? HOME[u.role] : "pending"); render(); } catch (err) { $("#lerr").textContent = /confirm/i.test(err.message) ? "Confirm your email first, then sign in." : "Wrong email or password."; b.disabled = false; b.textContent = "Sign in"; } };
 }
-on("team-signup", () => {
+function teamSignup() {
   modal("Create your team account", `<p class="muted" style="font-size:13px;margin-bottom:14px">Only for DGX admins. Use the Gmail that Rohit added to the admin list. Anyone else stays waiting for approval.</p><div class="field"><label for="tn">Your name</label><input id="tn" class="inp"></div><div class="field"><label for="te">Email</label><input id="te" class="inp" type="email"></div><div class="field"><label for="tw">WhatsApp number</label><input id="tw" class="inp" type="tel" placeholder="With country code"></div><div class="field"><label for="tp">Password</label><input id="tp" class="inp" type="password" placeholder="At least 8 characters"></div><div class="err" id="terr"></div>`,
     `<button class="btn ghost" data-close>Cancel</button><button class="btn pri" id="tgo">Create account</button>`, (s, close) => {
       s.querySelectorAll("input").forEach((i) => (i.oninput = () => ($("#terr", s).textContent = "")));
@@ -197,7 +207,7 @@ on("team-signup", () => {
         if (!name) { $("#terr", s).textContent = "Enter your name."; return; } if (!/^\S+@\S+\.\S+$/.test(email)) { $("#terr", s).textContent = "Enter a valid email."; return; } if (pw.length < 8) { $("#terr", s).textContent = "Use a password of at least 8 characters."; return; }
         $("#tgo", s).disabled = true; try { const r = await store.signUp({ email, password: pw, role: "team", name, whatsapp }); close(); if (r.needsConfirm) { toast("Check your email to confirm, then sign in."); return; } unlockAudio(); const u = me(); location.hash = "#/" + (u && !u.pending ? HOME[u.role] : "pending"); render(); } catch (err) { $("#terr", s).textContent = /already/i.test(err.message) ? "This email already has an account. Sign in instead." : err.message; $("#tgo", s).disabled = false; } };
     });
-});
+}
 function loginPage() {
   if (store.mode === "live") return loginLive();
   const db = store.db;
@@ -313,11 +323,25 @@ function approvalsView() {
   const tabs = `<div class="tabs" role="tablist">${[["waiting", "Waiting"], ["approved", "Approved"], ["declined", "Declined"]].map(([k, l]) => `<button class="${apTab === k ? "on" : ""}" data-act="aptab" data-t="${k}">${l}<span class="n">${by[k].length}</span></button>`).join("")}</div>`;
   const group = (role, label) => { const g = list.filter((u) => u.role === role); return g.length ? `<div class="pad" style="padding-bottom:4px"><h2>${label} <span class="dim mono">${g.length}</span></h2></div><div class="list">${g.map(row).join("")}</div>` : ""; };
   const body = list.length ? group("editor", "Editors") + group("client", "Clients") : `<div class="empty"><b>${apTab === "waiting" ? "Nobody waiting" : "Nobody here yet"}</b>${apTab === "waiting" ? "New editor and client sign-ups show up here." : ""}</div>`;
-  const admins = (db.adminEmails || []).map((e) => `<div class="li"><span class="av">${esc(e[0].toUpperCase())}</span><div class="grow"><div class="t">${esc(e)}</div><div class="s">${db.users.some((u) => u.role === "admin" && (u.email || "").toLowerCase() === e) ? "Signed in before" : "Not signed up yet. Admin access starts when they sign up with this email."}</div></div>${e === "editorvideo252@gmail.com" ? `<span class="tag">Owner</span>` : `<button class="btn ghost sm" data-act="adm-remove" data-e="${esc(e)}">Remove</button>`}</div>`).join("");
-  return [`<div class="head"><div><h1>Approvals</h1><p class="lede">Everyone who signed up. Check their links and WhatsApp, then approve or decline. Nobody can use DGX HQ until an admin approves them.</p></div></div><div style="margin-bottom:14px">${tabs}</div><div class="card">${body}</div>
-  <div class="card" style="margin-top:22px"><div class="pad" style="padding-bottom:6px"><h2>Admin access</h2><p class="muted" style="font-size:12.5px;margin-top:4px">These emails get full admin access, including approvals. Add a Gmail and that person becomes an admin when they sign up with it.</p></div><div class="list">${admins || `<div class="empty">Admin list loads in the live app.</div>`}</div><div class="pad row" style="gap:8px"><input id="admNew" class="inp" type="email" placeholder="name@gmail.com" style="max-width:320px"><button class="btn sec" data-act="adm-add">${ic("plus")} Add admin</button></div></div>`, "<b>Approvals</b>"];
+  return [`<div class="head"><div><h1>Approvals</h1><p class="lede">Everyone who signed up. Check their links and WhatsApp, then approve or decline. Nobody can use DGX HQ until an admin approves them.</p></div></div><div style="margin-bottom:14px">${tabs}</div><div class="card">${body}</div>`, "<b>Approvals</b>"];
 }
 on("aptab", (el) => { apTab = el.dataset.t; render(); });
+let usTab = "all", usQ = "";
+function usersView() {
+  const db = store.db;
+  const all = db.users.slice().sort((x, y) => (y.joined || 0) - (x.joined || 0));
+  const roleName = { admin: "Admin", editor: "Editor", client: "Client" };
+  const stat = (u) => u.role === "admin" ? `<span class="pill" style="--c:var(--s-delivered)">Admin</span>` : u.status === "active" ? `<span class="pill" style="--c:var(--s-delivered)">Approved</span>` : u.status === "declined" ? `<span class="tag">Declined</span>` : `<span class="pill" style="--c:var(--s-qc)">Waiting</span>`;
+  const q = usQ.toLowerCase();
+  const list = all.filter((u) => (usTab === "all" || u.role === usTab) && (!q || [u.name, u.email, u.code, store.client(u.clientId)?.name].some((x) => (x || "").toLowerCase().includes(q))));
+  const tabs = `<div class="tabs" role="tablist">${[["all", "Everyone"], ["admin", "Admins"], ["editor", "Editors"], ["client", "Clients"]].map(([k, l]) => `<button class="${usTab === k ? "on" : ""}" data-act="ustab" data-t="${k}">${l}<span class="n">${k === "all" ? all.length : all.filter((u) => u.role === k).length}</span></button>`).join("")}</div>`;
+  const rows = list.map((u) => { const c = u.clientId ? store.client(u.clientId) : null; return `<div class="li"><span class="av" style="--h:${u.hue || 30}">${esc((u.name || "?")[0])}</span><div class="grow"><div class="t">${esc(u.name)}${c ? ` <span class="dim" style="font-weight:400">${esc(c.name)}</span>` : ""} <span class="tag" style="margin-left:6px">${roleName[u.role] || u.role}</span></div><div class="s">${[u.email ? esc(u.email) : "", "WhatsApp " + waLink(u.whatsapp || c?.whatsapp), u.joined ? "joined " + ago(u.joined) : ""].filter(Boolean).join(" · ")}</div></div><span class="mono" style="min-width:84px;text-align:right">${u.code ? esc(u.code) : `<span class="dim">No ID</span>`}</span>${stat(u)}</div>`; }).join("");
+  const admins = (db.adminEmails || []).map((e) => `<div class="li"><span class="av">${esc(e[0].toUpperCase())}</span><div class="grow"><div class="t">${esc(e)}</div><div class="s">${db.users.some((u) => u.role === "admin" && (u.email || "").toLowerCase() === e) ? "Signed in before" : "Not signed up yet. Admin access starts when they sign up with this email."}</div></div>${e === "editorvideo252@gmail.com" ? `<span class="tag">Owner</span>` : `<button class="btn ghost sm" data-act="adm-remove" data-e="${esc(e)}">Remove</button>`}</div>`).join("");
+  return [`<div class="head"><div><h1>All users</h1><p class="lede">Every account in DGX HQ with its ID. Only admins can see this page.</p></div></div><div class="row between" style="margin-bottom:14px;gap:10px;flex-wrap:wrap">${tabs}<input id="usQ" class="inp" placeholder="Search name, email or ID" value="${esc(usQ)}" style="max-width:280px"></div><div class="card"><div class="list">${rows || `<div class="empty"><b>No accounts here yet</b>People show up here as soon as they sign up.</div>`}</div></div>
+  <div class="card" style="margin-top:22px"><div class="pad" style="padding-bottom:6px"><h2>Admin access</h2><p class="muted" style="font-size:12.5px;margin-top:4px">These emails get full admin access, including approvals. Add a Gmail and that person becomes an admin when they sign up with it.</p></div><div class="list">${admins || `<div class="empty">Admin list loads in the live app.</div>`}</div><div class="pad row" style="gap:8px"><input id="admNew" class="inp" type="email" placeholder="name@gmail.com" style="max-width:320px"><button class="btn sec" data-act="adm-add">${ic("plus")} Add admin</button></div></div>`, "<b>All users</b>", () => { const i = $("#usQ"); if (i) i.oninput = () => { usQ = i.value; const pos = i.selectionStart; render(); const n = $("#usQ"); if (n) { n.focus(); n.setSelectionRange(pos, pos); } }; }];
+}
+on("ustab", (el) => { usTab = el.dataset.t; render(); });
+
 on("u-approve", async (el) => { const u = store.user(el.dataset.id); const r = await store.approveUser(u.id); toast(`${u.name} approved${r ? " as " + r : ""}. Message them on WhatsApp to say they're in.`); });
 on("u-decline", async (el) => { const u = store.user(el.dataset.id); await store.declineUser(u.id); toast(`${u.name} declined.`); });
 on("adm-add", async () => { const e = ($("#admNew")?.value || "").trim().toLowerCase(); if (!/^\S+@\S+\.\S+$/.test(e)) { toast("Enter a valid email."); return; } await store.addAdmin(e); toast(e + " is now an admin."); });
@@ -568,7 +592,7 @@ on("req-video", () => {
 /* ---------- PUBLIC: apply ---------- */
 function applyPage() {
   const jobs = store.db.jobs.filter((j) => j.open);
-  return `<div class="public"><div class="wrap"><div class="row between"><img src="logo.png" alt="DGX" style="height:22px;width:auto"><a href="#/login" class="btn ghost sm">Log in</a></div>
+  return `<div class="public"><div class="wrap"><div class="row between"><img src="logo.png" alt="DGX" style="height:22px;width:auto"><button class="btn ghost sm" data-act="go-login">Log in</button></div>
   <h1 style="margin-top:60px;font-size:clamp(34px,5vw,58px)">Edit with DGX.</h1><p class="lede" style="font-size:16px">We work with founders, creators and brands worldwide. We only take premium editors, and every editor starts with a paid trial.</p>
   <div class="grid g2" style="margin-top:34px"><div class="card job tilt" data-k="5"><div class="lift"><div class="row between"><span class="tag">Open to all</span></div><h3 style="margin-top:14px">Apply as an editor</h3><p class="muted" style="margin-top:6px;font-size:13px">Short-form, long-form, ads or motion. Send your best work and we'll get back to you on WhatsApp.</p><button class="btn pri" style="margin-top:16px" data-act="apply" data-id="">Apply</button></div></div>${jobs.map((j) => `<div class="card job tilt" data-k="5"><div class="lift"><div class="row between"><span class="tag">${esc(j.type)}</span><span class="mono" style="color:var(--ember-2)">${esc(j.pay)}</span></div><h3 style="margin-top:14px">${esc(j.title)}</h3><p class="muted" style="margin-top:6px;font-size:13px">${esc(j.about)}</p><button class="btn pri" style="margin-top:16px" data-act="apply" data-id="${j.id}">Apply</button></div></div>`).join("") }</div></div></div>`;
 }
@@ -664,7 +688,7 @@ function checkAlarm(u) {
 }
 
 /* ---------- boot ---------- */
-const VIEWS = { approvals: approvalsView, progress: progressView, overview, clients: clientsView, client: clientView, editors: editorsView, qc: qcView, feed: feedView, hiring: hiringView, leaderboard: leaderboardView, loops: loopsView, payouts: payoutsView, desk: deskView, pool: poolView, myupdates: myUpdatesView, projects: projectsView };
+const VIEWS = { approvals: approvalsView, users: usersView, progress: progressView, overview, clients: clientsView, client: clientView, editors: editorsView, qc: qcView, feed: feedView, hiring: hiringView, leaderboard: leaderboardView, loops: loopsView, payouts: payoutsView, desk: deskView, pool: poolView, myupdates: myUpdatesView, projects: projectsView };
 window.addEventListener("hashchange", render);
 window.addEventListener("hq-error", (e) => toast("Couldn't save: " + e.detail));
 store.onChange(() => { const u = me(); if (document.querySelector(".scrim") || (location.hash.startsWith("#/review") && window.__rvRefresh)) { if (location.hash.startsWith("#/review") && window.__rvRefresh) window.__rvRefresh(); checkAlarm(u); return; } render(); });
