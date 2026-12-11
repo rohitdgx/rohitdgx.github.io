@@ -12,7 +12,7 @@ const iso = (n) => new Date(n).toISOString();
 const listeners = new Set();
 const emit = () => listeners.forEach((fn) => fn());
 let db = { users: [], clients: [], videos: [], updates: [], alarms: [], jobs: [], applications: [], payouts: [] };
-let meId = null, channel = null, timer = null;
+let meId = null, channel = null, timer = null, meMeta = {};
 
 function hueOf(s) { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; }
 
@@ -64,10 +64,10 @@ const run = async (p, label) => { const { data, error } = await p; if (error) { 
 
 export const ready = (async () => {
   const { data } = await sb.auth.getSession();
-  meId = data.session?.user?.id || null;
+  meId = data.session?.user?.id || null; meMeta = data.session?.user?.user_metadata || {};
   if (meId) { await refresh(); subscribe(); } else { await loadPublic(); }
   sb.auth.onAuthStateChange(async (ev, s) => {
-    const id = s?.user?.id || null; if (id === meId) return; meId = id;
+    meMeta = s?.user?.user_metadata || meMeta; const id = s?.user?.id || null; if (id === meId) return; meId = id;
     if (meId) { await refresh(); subscribe(); } else { db = { users: [], clients: [], videos: [], updates: [], alarms: [], jobs: [], applications: [], payouts: [] }; await loadPublic(); }
   });
 })();
@@ -86,15 +86,17 @@ export const store = {
   admins() { return db.users.filter((u) => u.role === "admin"); },
 
   /* auth */
-  async signIn(email, password) { const { error } = await sb.auth.signInWithPassword({ email, password }); if (error) throw error; const { data } = await sb.auth.getSession(); meId = data.session.user.id; await refresh(); subscribe(); },
+  async signIn(email, password) { const { error } = await sb.auth.signInWithPassword({ email, password }); if (error) throw error; const { data } = await sb.auth.getSession(); meId = data.session.user.id; meMeta = data.session.user.user_metadata || {}; await refresh(); subscribe(); },
   async signUp({ email, password, ...meta }) {
     const { data, error } = await sb.auth.signUp({ email, password, options: { data: meta, emailRedirectTo: location.origin + location.pathname } });
     if (error) throw error;
-    if (data.session) { meId = data.session.user.id; await refresh(); subscribe(); }
+    if (data.session) { meId = data.session.user.id; meMeta = data.session.user.user_metadata || {}; await refresh(); subscribe(); }
     return { needsConfirm: !data.session };
   },
   async sendLoginLink(email) { const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: false, emailRedirectTo: location.origin + location.pathname } }); if (error) throw error; },
   async signOut() { await sb.auth.signOut(); meId = null; },
+  needsPin() { return !!meId && meMeta.pin_set !== true; },
+  async setPin(pin) { const { data, error } = await sb.auth.updateUser({ password: pin, data: { pin_set: true } }); if (error) throw error; meMeta = data.user?.user_metadata || { pin_set: true }; },
 
   /* videos */
   addVideo({ clientId, title, format, due, editorId }) { return run(sb.from("videos").insert({ client_id: clientId, title, format, due: iso(due || Date.now() + 48 * H), editor_id: editorId || null, stage: editorId ? "editing" : "pool" }).select().single(), "addVideo"); },

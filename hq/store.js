@@ -141,7 +141,7 @@ export const store = {
   approveClient(id) { const c = this.client(id); c.pending = false; c.since = now(); db.users.filter((u) => u.clientId === id).forEach((u) => (u.pending = false)); persist(); },
   approveUser(id) { const u = this.user(id); if (u) { u.pending = false; u.status = "active"; if (u.clientId) this.approveClient(u.clientId); } persist(); },
   declineUser(id) { const u = this.user(id); if (u) u.status = "declined"; persist(); },
-  addAdmin() {}, removeAdmin() {},
+  addAdmin() {}, removeAdmin() {}, needsPin() { return false; }, async setPin() {},
   declineClient(id) { db.clients = db.clients.filter((c) => c.id !== id); db.users = db.users.filter((u) => u.clientId !== id); persist(); },
   toggleTeam(clientId, editorId) {
     const c = this.client(clientId); const i = c.editors.indexOf(editorId);

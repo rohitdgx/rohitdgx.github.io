@@ -1,5 +1,5 @@
-import { store, STAGES, H, D, now, DEMO } from "./data.js?v=19";
-import { renderReview } from "./review.js?v=19";
+import { store, STAGES, H, D, now, DEMO } from "./data.js?v=20";
+import { renderReview } from "./review.js?v=20";
 
 // Always run the newest version: if index.html points to a newer app.js, reload once.
 (async () => { try { const mine = (import.meta.url.match(/v=(\d+)/) || [])[1]; const t = await (await fetch("./index.html?nc=" + Date.now(), { cache: "no-store" })).text(); const live = (t.match(/app\.js\?v=(\d+)/) || [])[1]; if (mine && live && mine !== live && sessionStorage.getItem("dgxhq.rl") !== live) { sessionStorage.setItem("dgxhq.rl", live); location.reload(); } } catch {} })();
@@ -141,7 +141,7 @@ function render() {
   if (route === "dgx-team" && !u && store.mode === "live") { app.innerHTML = loginPage(); bindTilt(app); bindLogin(); teamSignup(); return; }
   if (!u || route === "login" || !route) { if (u && !route) { location.hash = "#/" + HOME[u.role]; return; } if (u && route === "login") { location.hash = "#/" + (u.pending ? "pending" : HOME[u.role]); return; } app.innerHTML = loginPage(); bindTilt(app); bindLogin(); return; }
   if (store.mode === "demo" && u.role === "admin") { sessionStorage.removeItem(SK); location.hash = "#/login"; return; }
-  if (u.pending) { app.innerHTML = pendingPage(u); return; }
+  if (u.pending) { app.innerHTML = pendingPage(u); setTimeout(askPin, 900); return; }
   if (route === "pending") { location.hash = "#/" + HOME[u.role]; return; }
   const allowed = NAV[u.role].map((n) => n[0]).concat(u.role === "admin" ? ["client", "review"] : ["review"]);
   if (!allowed.includes(route)) { location.hash = "#/" + HOME[u.role]; return; }
@@ -155,7 +155,7 @@ function render() {
   } else {
     const [inner, crumb, after] = VIEWS[route](u, arg);
     app.innerHTML = shell(u, route, inner, crumb);
-    if (after) after($("#view"));
+    if (after) after($("#view")); setTimeout(askPin, 900);
   }
   bindTilt(app);
   const nv = $("#view"); if (nv && sameRoute === hash) nv.scrollTop = lastScroll;
@@ -183,36 +183,59 @@ function loginLive() {
   <div class="row" style="margin-top:30px;gap:10px"><a class="btn sec" href="#/apply">Join as an editor</a><button class="btn ghost" data-act="client-signup">Sign up as a client</button></div>
   <p style="margin-top:16px;font-size:14px">Already have an account? <a href="#" data-act="go-login" style="color:var(--ember-2);font-weight:600">Log in</a></p>
   <p class="dim" style="margin-top:10px;font-size:12.5px">Just looking? <a href="?demo#/login" style="color:var(--ember-2)">Open the demo</a> with sample data.</p></section>
-  <section class="rside"><div class="monolith card tilt pad" data-k="6"><div class="lift"><h2>Sign in</h2><p class="muted" style="margin:6px 0 18px;font-size:13px">No password. Type the email you signed up with and we send you a login link. After that you stay logged in on this device.</p>
-  <form id="lf" class="stack" novalidate><div class="field"><label for="le">Email</label><input id="le" class="inp" type="email" autocomplete="email"></div><div class="err" id="lerr"></div><button class="btn pri" style="height:42px" type="submit">Send login link</button></form></div></div></section></div>`;
+  <section class="rside"><div class="monolith card tilt pad" data-k="6"><div class="lift"><h2>Sign in</h2><p class="muted" style="margin:6px 0 18px;font-size:13px">Log in with your email and your 6-digit PIN. You stay logged in on this device after that.</p>
+  <form id="lf" class="stack" novalidate><div class="field"><label for="le">Email</label><input id="le" class="inp" type="email" autocomplete="email"></div><div class="field"><label for="lp">PIN</label><input id="lp" class="inp pin" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password" placeholder="••••••"></div><div class="err" id="lerr"></div><button class="btn pri" style="height:42px" type="submit">Log in</button><p class="dim" style="font-size:12.5px;margin-top:4px">Forgot your PIN? <a href="#" data-act="go-link" style="color:var(--ember-2)">Get a login link by email</a></p></form></div></div></section></div>`;
 }
 const linkErr = (m) => /signups not allowed|not found|user not/i.test(m) ? "No account with this email yet. Sign up first." : /rate|too many|seconds/i.test(m) ? "Too many login emails right now. Try again in a few minutes." : m;
 const sentMsg = (em) => `<div style="text-align:center;padding:8px 0"><div style="font-size:34px">✉</div><h2 style="margin-top:8px">Check your email</h2><p class="muted" style="font-size:13.5px;margin-top:8px">We sent a login link to <b>${esc(em)}</b>. Open it on this device and you're in. Check spam if you don't see it.</p></div>`;
+const pinErr = (m) => /invalid login|credentials/i.test(m) ? "Wrong email or PIN." : /rate|too many/i.test(m) ? "Too many tries. Wait a few minutes and try again." : m;
+const okPin = (x) => /^\d{6}$/.test(x);
+async function doLogin(em, pin, errEl, btn, label, close) {
+  if (!/^\S+@\S+\.\S+$/.test(em)) { errEl.textContent = "Enter your email."; return; } if (!okPin(pin)) { errEl.textContent = "Enter your 6-digit PIN."; return; }
+  btn.disabled = true; btn.textContent = "Logging in…";
+  try { await store.signIn(em, pin); close && close(); unlockAudio(); const u = me(); location.hash = "#/" + (u && !u.pending ? HOME[u.role] : "pending"); render(); }
+  catch (err) { errEl.textContent = pinErr(err.message); btn.disabled = false; btn.textContent = label; }
+}
 on("go-login", () => {
-  modal("Log in", `<p class="muted" style="font-size:13px;margin-bottom:14px">No password needed. Type the email you signed up with and we send you a login link.</p><div class="field"><label for="me1">Email</label><input id="me1" class="inp" type="email" autocomplete="email"></div><div class="err" id="merr"></div>`,
-    `<button class="btn ghost" data-close>Cancel</button><button class="btn pri" id="mgo">Send login link</button>`, (s, close) => {
-      const i = $("#me1", s); i.oninput = () => ($("#merr", s).textContent = ""); i.onkeydown = (e) => { if (e.key === "Enter") $("#mgo", s).click(); };
-      setTimeout(() => i.focus(), 50);
-      $("#mgo", s).onclick = async () => { const em = i.value.trim().toLowerCase(); if (!/^\S+@\S+\.\S+$/.test(em)) { $("#merr", s).textContent = "Enter your email."; return; }
-        const b = $("#mgo", s); b.disabled = true; b.textContent = "Sending…";
-        try { await store.sendLoginLink(em); $("#merr", s).parentElement.innerHTML = sentMsg(em); b.remove(); } catch (err) { $("#merr", s).textContent = linkErr(err.message); b.disabled = false; b.textContent = "Send login link"; } };
+  modal("Log in", `<div class="field"><label for="me1">Email</label><input id="me1" class="inp" type="email" autocomplete="email"></div><div class="field"><label for="mp1">PIN</label><input id="mp1" class="inp pin" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password" placeholder="••••••"></div><div class="err" id="merr"></div><p class="dim" style="font-size:12.5px">Forgot your PIN? <a href="#" data-act="go-link" style="color:var(--ember-2)">Get a login link by email</a></p>`,
+    `<button class="btn ghost" data-close>Cancel</button><button class="btn pri" id="mgo">Log in</button>`, (s, close) => {
+      s.querySelectorAll("input").forEach((i) => { i.oninput = () => ($("#merr", s).textContent = ""); i.onkeydown = (e) => { if (e.key === "Enter") $("#mgo", s).click(); }; });
+      setTimeout(() => $("#me1", s)?.focus(), 50);
+      $("#mgo", s).onclick = () => doLogin($("#me1", s).value.trim().toLowerCase(), $("#mp1", s).value.trim(), $("#merr", s), $("#mgo", s), "Log in", close);
+    });
+});
+on("go-link", () => {
+  document.querySelector(".scrim [data-close]")?.click();
+  modal("Get a login link", `<p class="muted" style="font-size:13px;margin-bottom:14px">We email you a link. Open it on this device and you're in, then set a new PIN.</p><div class="field"><label for="ml1">Email</label><input id="ml1" class="inp" type="email" autocomplete="email"></div><div class="err" id="mlerr"></div>`,
+    `<button class="btn ghost" data-close>Cancel</button><button class="btn pri" id="mlgo">Send link</button>`, (s) => {
+      $("#mlgo", s).onclick = async () => { const em = $("#ml1", s).value.trim().toLowerCase(); if (!/^\S+@\S+\.\S+$/.test(em)) { $("#mlerr", s).textContent = "Enter your email."; return; }
+        const b = $("#mlgo", s); b.disabled = true; b.textContent = "Sending…";
+        try { await store.sendLoginLink(em); $("#mlerr", s).parentElement.innerHTML = sentMsg(em); b.remove(); } catch (err) { $("#mlerr", s).textContent = linkErr(err.message); b.disabled = false; b.textContent = "Send link"; } };
     });
 });
 function bindLogin() {
   const f = $("#lf"); if (!f) return;
   f.querySelectorAll("input").forEach((i) => (i.oninput = () => ($("#lerr").textContent = "")));
-  f.onsubmit = async (e) => { e.preventDefault(); const em = $("#le").value.trim().toLowerCase(); if (!/^\S+@\S+\.\S+$/.test(em)) { $("#lerr").textContent = "Enter your email."; return; }
-    const b = f.querySelector("button"); b.disabled = true; b.textContent = "Sending…";
-    try { await store.sendLoginLink(em); f.innerHTML = sentMsg(em); } catch (err) { $("#lerr").textContent = linkErr(err.message); b.disabled = false; b.textContent = "Send login link"; } };
+  f.onsubmit = (e) => { e.preventDefault(); doLogin($("#le").value.trim().toLowerCase(), $("#lp").value.trim(), $("#lerr"), f.querySelector("button[type=submit]"), "Log in"); };
+}
+/* ask people who have no PIN yet (old accounts) to set one */
+function askPin() {
+  if (store.mode !== "live" || !store.needsPin() || sessionStorage.getItem("dgxhq.pinlater") || document.querySelector(".scrim")) return;
+  modal("Set your 6-digit PIN", `<p class="muted" style="font-size:13px;margin-bottom:14px">Next time you log in, you'll use your email and this PIN.</p><div class="field"><label for="sp1">6-digit PIN</label><input id="sp1" class="inp pin" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password" placeholder="••••••"></div><div class="err" id="sperr"></div>`,
+    `<button class="btn ghost" data-close id="splater">Later</button><button class="btn pri" id="spgo">Save PIN</button>`, (s, close) => {
+      $("#splater", s).addEventListener("click", () => sessionStorage.setItem("dgxhq.pinlater", "1"));
+      $("#spgo", s).onclick = async () => { const pin = $("#sp1", s).value.trim(); if (!okPin(pin)) { $("#sperr", s).textContent = "Use exactly 6 numbers."; return; }
+        $("#spgo", s).disabled = true; try { await store.setPin(pin); close(); toast("PIN saved. Use your email and this PIN to log in."); } catch (err) { $("#sperr", s).textContent = err.message; $("#spgo", s).disabled = false; } };
+    });
 }
 const rndPw = () => Array.from(crypto.getRandomValues(new Uint8Array(24)), (x) => x.toString(16).padStart(2, "0")).join("");
 function teamSignup() {
-  modal("Create your team account", `<p class="muted" style="font-size:13px;margin-bottom:14px">Only for DGX admins. Use the Gmail that Rohit added to the admin list. Anyone else stays waiting for approval.</p><div class="field"><label for="tn">Your name</label><input id="tn" class="inp"></div><div class="field"><label for="te">Email</label><input id="te" class="inp" type="email"></div><div class="field"><label for="tw">WhatsApp number</label><input id="tw" class="inp" type="tel" placeholder="With country code"></div><div class="err" id="terr"></div>`,
+  modal("Create your team account", `<p class="muted" style="font-size:13px;margin-bottom:14px">Only for DGX admins. Use the Gmail that Rohit added to the admin list. Anyone else stays waiting for approval.</p><div class="field"><label for="tn">Your name</label><input id="tn" class="inp"></div><div class="field"><label for="te">Email</label><input id="te" class="inp" type="email"></div><div class="field"><label for="tw">WhatsApp number</label><input id="tw" class="inp" type="tel" placeholder="With country code"></div><div class="field"><label for="tpin">Create a 6-digit PIN</label><input id="tpin" class="inp pin" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password" placeholder="••••••"><span class="dim" style="font-size:12px">You log in with your email and this PIN.</span></div><div class="err" id="terr"></div>`,
     `<button class="btn ghost" data-close>Cancel</button><button class="btn pri" id="tgo">Create account</button>`, (s, close) => {
       s.querySelectorAll("input").forEach((i) => (i.oninput = () => ($("#terr", s).textContent = "")));
-      $("#tgo", s).onclick = async () => { const name = $("#tn", s).value.trim(), email = $("#te", s).value.trim().toLowerCase(), whatsapp = $("#tw", s).value.trim(), pw = rndPw();
-        if (!name) { $("#terr", s).textContent = "Enter your name."; return; } if (!/^\S+@\S+\.\S+$/.test(email)) { $("#terr", s).textContent = "Enter a valid email."; return; }
-        $("#tgo", s).disabled = true; try { const r = await store.signUp({ email, password: pw, role: "team", name, whatsapp }); close(); if (r.needsConfirm) { toast("Check your email to confirm, then sign in."); return; } unlockAudio(); const u = me(); location.hash = "#/" + (u && !u.pending ? HOME[u.role] : "pending"); render(); } catch (err) { $("#terr", s).textContent = /already/i.test(err.message) ? "This email already has an account. Use Log in instead." : err.message; $("#tgo", s).disabled = false; } };
+      $("#tgo", s).onclick = async () => { const name = $("#tn", s).value.trim(), email = $("#te", s).value.trim().toLowerCase(), whatsapp = $("#tw", s).value.trim(), pw = $("#tpin", s).value.trim();
+        if (!name) { $("#terr", s).textContent = "Enter your name."; return; } if (!/^\S+@\S+\.\S+$/.test(email)) { $("#terr", s).textContent = "Enter a valid email."; return; } if (!okPin(pw)) { $("#terr", s).textContent = "Create a 6-digit PIN."; return; }
+        $("#tgo", s).disabled = true; try { const r = await store.signUp({ email, password: pw, role: "team", name, whatsapp, pin_set: true }); close(); if (r.needsConfirm) { toast("Check your email to confirm, then sign in."); return; } unlockAudio(); const u = me(); location.hash = "#/" + (u && !u.pending ? HOME[u.role] : "pending"); render(); } catch (err) { $("#terr", s).textContent = /already/i.test(err.message) ? "This email already has an account. Use Log in instead." : err.message; $("#tgo", s).disabled = false; } };
     });
 }
 function loginPage() {
@@ -613,10 +636,10 @@ function applyPage() {
 }
 on("apply", (el) => {
   const j = store.db.jobs.find((x) => x.id === el.dataset.id) || { id: null, title: "Editor at DGX" };
-  modal("Apply: " + j.title, `<div class="grid g2"><div class="field"><label for="an">Name</label><input id="an" class="inp"></div><div class="field"><label for="ae">Email</label><input id="ae" class="inp" type="email"></div></div><div class="field"><label for="awa">WhatsApp number</label><input id="awa" class="inp" type="tel" placeholder="With country code, e.g. +91 98765 43210"></div><div class="field"><label for="ap">Portfolio link</label><input id="ap" class="inp" placeholder="Drive folder, Behance or YouTube with your best edits"></div><div class="field"><label for="aso">Instagram or other social link</label><input id="aso" class="inp" placeholder="e.g. instagram.com/yourname"></div><div class="field"><label for="as">Skills and software</label><input id="as" class="inp" placeholder="e.g. Captions, Premiere, After Effects"></div><div class="field"><label for="ar">Your rate</label><input id="ar" class="inp" placeholder="e.g. ₹900 per reel"></div><div class="err" id="aerr"></div>`,
+  modal("Apply: " + j.title, `<div class="grid g2"><div class="field"><label for="an">Name</label><input id="an" class="inp"></div><div class="field"><label for="ae">Email</label><input id="ae" class="inp" type="email"></div></div><div class="field"><label for="awa">WhatsApp number</label><input id="awa" class="inp" type="tel" placeholder="With country code, e.g. +91 98765 43210"></div>${store.mode === "live" ? `<div class="field"><label for="apin">Create a 6-digit PIN</label><input id="apin" class="inp pin" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password" placeholder="••••••"><span class="dim" style="font-size:12px">You log in with your email and this PIN.</span></div>` : ""}<div class="field"><label for="ap">Portfolio link</label><input id="ap" class="inp" placeholder="Drive folder, Behance or YouTube with your best edits"></div><div class="field"><label for="aso">Instagram or other social link</label><input id="aso" class="inp" placeholder="e.g. instagram.com/yourname"></div><div class="field"><label for="as">Skills and software</label><input id="as" class="inp" placeholder="e.g. Captions, Premiere, After Effects"></div><div class="field"><label for="ar">Your rate</label><input id="ar" class="inp" placeholder="e.g. ₹900 per reel"></div><div class="err" id="aerr"></div>`,
     `<button class="btn ghost" data-close>Cancel</button><button class="btn pri" id="ago">Send application</button>`, (s, close) => {
       s.querySelectorAll("input").forEach((i) => (i.oninput = () => ($("#aerr", s).textContent = "")));
-      $("#ago", s).onclick = async () => { const name = $("#an", s).value.trim(), email = $("#ae", s).value.trim(), portfolio = $("#ap", s).value.trim(); const social = $("#aso", s).value.trim(), whatsapp = $("#awa", s).value.trim(); if (!name || !portfolio) { $("#aerr", s).textContent = "Name and portfolio link are needed."; return; } if (social.length < 6) { $("#aerr", s).textContent = "Add your Instagram or social link. We check every editor before approving."; return; } if (!/^\S+@\S+\.\S+$/.test(email)) { $("#aerr", s).textContent = "Enter a valid email."; return; } if (!okWa(whatsapp)) { $("#aerr", s).textContent = "Enter your WhatsApp number with country code."; return; } if (store.mode === "live") { const pw = rndPw(); $("#ago", s).disabled = true; try { await store.signUp({ email, password: pw, role: "editor", name, portfolio, social, whatsapp }); } catch (err) { if (!/already/i.test(err.message)) { $("#aerr", s).textContent = err.message; $("#ago", s).disabled = false; return; } } }
+      $("#ago", s).onclick = async () => { const name = $("#an", s).value.trim(), email = $("#ae", s).value.trim(), portfolio = $("#ap", s).value.trim(); const social = $("#aso", s).value.trim(), whatsapp = $("#awa", s).value.trim(); if (!name || !portfolio) { $("#aerr", s).textContent = "Name and portfolio link are needed."; return; } if (social.length < 6) { $("#aerr", s).textContent = "Add your Instagram or social link. We check every editor before approving."; return; } if (!/^\S+@\S+\.\S+$/.test(email)) { $("#aerr", s).textContent = "Enter a valid email."; return; } if (!okWa(whatsapp)) { $("#aerr", s).textContent = "Enter your WhatsApp number with country code."; return; } if (store.mode === "live") { const pw = $("#apin", s).value.trim(); if (!okPin(pw)) { $("#aerr", s).textContent = "Create a 6-digit PIN."; return; } $("#ago", s).disabled = true; try { await store.signUp({ email, password: pw, role: "editor", name, portfolio, social, whatsapp, pin_set: true }); } catch (err) { if (!/already/i.test(err.message)) { $("#aerr", s).textContent = err.message; $("#ago", s).disabled = false; return; } } }
       store.apply({ jobId: j.id, name, email, portfolio, social, whatsapp, skills: $("#as", s).value.trim() || "Not given", rate: $("#ar", s).value.trim() || "Not given" }); close(); welcome(name, "Application sent", "We review every application. If it's a fit, you'll get a paid trial edit and then your DGX ID."); };
     });
 });
@@ -651,13 +674,13 @@ function maybeWelcome(u) {
 }
 on("client-signup", () => {
   const live = store.mode === "live";
-  modal("Sign up as a client", `<div class="field"><label for="sb1">Business name</label><input id="sb1" class="inp" placeholder="e.g. Acme Realty"></div><div class="field"><label for="sb2">What do you make?</label><input id="sb2" class="inp" placeholder="e.g. Real estate reels"></div>${live ? `<div class="field"><label for="sb5">Your name</label><input id="sb5" class="inp"></div>` : ""}<div class="field"><label for="sb7">Instagram, YouTube or LinkedIn link</label><input id="sb7" class="inp" placeholder="e.g. instagram.com/yourbrand"></div><div class="field"><label for="sb8">Proof of your business</label><input id="sb8" class="inp" placeholder="Website, Google Business page or GST number"><span class="dim" style="font-size:12px">We check every client before approving, to keep DGX free of scams.</span></div><div class="field"><label for="sb3">Email</label><input id="sb3" class="inp" type="email"></div><div class="field"><label for="sb9">WhatsApp number</label><input id="sb9" class="inp" type="tel" placeholder="With country code, e.g. +91 98765 43210"></div><div class="err" id="sbe"></div>`,
+  modal("Sign up as a client", `<div class="field"><label for="sb1">Business name</label><input id="sb1" class="inp" placeholder="e.g. Acme Realty"></div><div class="field"><label for="sb2">What do you make?</label><input id="sb2" class="inp" placeholder="e.g. Real estate reels"></div>${live ? `<div class="field"><label for="sb5">Your name</label><input id="sb5" class="inp"></div>` : ""}<div class="field"><label for="sb7">Instagram, YouTube or LinkedIn link</label><input id="sb7" class="inp" placeholder="e.g. instagram.com/yourbrand"></div><div class="field"><label for="sb8">Proof of your business</label><input id="sb8" class="inp" placeholder="Website, Google Business page or GST number"><span class="dim" style="font-size:12px">We check every client before approving, to keep DGX free of scams.</span></div><div class="field"><label for="sb3">Email</label><input id="sb3" class="inp" type="email"></div><div class="field"><label for="sb9">WhatsApp number</label><input id="sb9" class="inp" type="tel" placeholder="With country code, e.g. +91 98765 43210"></div>${live ? `<div class="field"><label for="spin">Create a 6-digit PIN</label><input id="spin" class="inp pin" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password" placeholder="••••••"><span class="dim" style="font-size:12px">You log in with your email and this PIN.</span></div>` : ""}<div class="err" id="sbe"></div>`,
     `<button class="btn ghost" data-close>Cancel</button><button class="btn pri" id="sbg">Create account</button>`, (s, close) => {
       s.querySelectorAll("input").forEach((i) => (i.oninput = () => ($("#sbe", s).textContent = "")));
       $("#sbg", s).onclick = async () => { const n = $("#sb1", s).value.trim(), em = $("#sb3", s).value.trim(); if (!n) { $("#sbe", s).textContent = "Enter your business name."; return; } if (!/^\S+@\S+\.\S+$/.test(em)) { $("#sbe", s).textContent = "Enter a valid email."; return; }
         const social = $("#sb7", s).value.trim(), proof = $("#sb8", s).value.trim(), whatsapp = $("#sb9", s).value.trim(); if (!okWa(whatsapp)) { $("#sbe", s).textContent = "Enter your WhatsApp number with country code."; return; } if (social.length < 6) { $("#sbe", s).textContent = "Add your Instagram, YouTube or LinkedIn link."; return; } if (proof.length < 4) { $("#sbe", s).textContent = "Add proof of your business so we can approve you."; return; }
-        if (live) { const pw = rndPw();
-          $("#sbg", s).disabled = true; try { const r = await store.signUp({ email: em, password: pw, role: "client", business: n, niche: $("#sb2", s).value.trim() || "General", name: $("#sb5", s).value.trim() || n, social, proof, whatsapp }); close(); if (r.needsConfirm) toast("Check your email to confirm, then sign in."); location.hash = "#/pending"; render(); } catch (err) { $("#sbe", s).textContent = err.message; $("#sbg", s).disabled = false; } return; }
+        if (live) { const pw = $("#spin", s).value.trim(); if (!okPin(pw)) { $("#sbe", s).textContent = "Create a 6-digit PIN."; return; }
+          $("#sbg", s).disabled = true; try { const r = await store.signUp({ email: em, password: pw, role: "client", business: n, niche: $("#sb2", s).value.trim() || "General", name: $("#sb5", s).value.trim() || n, social, proof, whatsapp, pin_set: true }); close(); if (r.needsConfirm) toast("Check your email to confirm, then sign in."); location.hash = "#/pending"; render(); } catch (err) { $("#sbe", s).textContent = err.message; $("#sbg", s).disabled = false; } return; }
         const cid = await store.addClient({ name: n, niche: $("#sb2", s).value.trim() || "General", plan: "New client", email: em, pending: true, social, proof, whatsapp }); const cu = store.db.users.find((x) => x.clientId === cid); close(); signIn(cu.id); location.hash = "#/projects"; };
     });
 });
