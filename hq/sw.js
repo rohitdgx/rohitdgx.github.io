@@ -1,5 +1,5 @@
 // DGX HQ service worker: network first, falls back to cache so the app opens offline.
-const C = "dgxhq-v14";
+const C = "dgxhq-v15";
 self.addEventListener("install", (e) => { self.skipWaiting(); e.waitUntil(caches.open(C).then((c) => c.addAll(["./", "./index.html", "./app.css", "./app.js", "./store.js", "./review.js", "./logo.png", "./welcome-guy.webp"]).catch(() => {}))); });
 self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
 self.addEventListener("fetch", (e) => {
