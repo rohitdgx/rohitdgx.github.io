@@ -4,7 +4,7 @@ import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 
 const URL_ = "https://vgfjdscbfyydjbsekece.supabase.co";
 const ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZnZmpkc2NiZnl5ZGpic2VrZWNlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5NzA5MjQsImV4cCI6MjExMjU0NjkyNH0.8N0-aNSfesdFfSzb875O9ef9ihy8hOvzSWPvEVfVcYY";
-export const sb = createClient(URL_, ANON, { auth: { persistSession: true, autoRefreshToken: true } });
+export const sb = createClient(URL_, ANON, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
 
 const H = 3600e3;
 const ms = (t) => (t ? new Date(t).getTime() : null);
@@ -93,6 +93,7 @@ export const store = {
     if (data.session) { meId = data.session.user.id; await refresh(); subscribe(); }
     return { needsConfirm: !data.session };
   },
+  async sendLoginLink(email) { const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: false, emailRedirectTo: location.origin + location.pathname } }); if (error) throw error; },
   async signOut() { await sb.auth.signOut(); meId = null; },
 
   /* videos */
