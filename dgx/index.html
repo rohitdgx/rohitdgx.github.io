@@ -125,15 +125,26 @@ button.chip-s:hover{background:rgba(0,0,0,.7)}
 .f1{left:-30%;top:14%}
 .f2{right:-24%;bottom:20%}
 /* hero showreel as a taped print with a scrapbook collage behind it */
-.print{position:relative;margin:0;perspective:1400px;animation:printIn .9s cubic-bezier(.2,.8,.2,1) both}
+.print{position:relative;margin:0;perspective:1100px;animation:printIn .9s cubic-bezier(.2,.8,.2,1) both}
 .amb{position:absolute;z-index:-1;left:-24%;top:-12%;width:148%;height:124%;filter:blur(50px) saturate(1.7) brightness(1.1);opacity:.75;pointer-events:none;-webkit-mask-image:radial-gradient(closest-side,#000 45%,transparent 100%);mask-image:radial-gradient(closest-side,#000 45%,transparent 100%)}
-.device{position:relative;padding:9px;border-radius:52px;background:linear-gradient(150deg,#77706a 0%,#26241f 14%,#0c0c0c 46%,#1d1c1a 80%,#6d675f 100%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.16),inset 0 0 0 3px #050505,0 70px 120px -45px rgba(0,0,0,1);transform-style:preserve-3d;transition:transform .6s cubic-bezier(.2,.8,.2,1);will-change:transform}
+.device{position:relative;padding:9px;border-radius:52px;background:linear-gradient(150deg,#77706a 0%,#26241f 14%,#0c0c0c 46%,#1d1c1a 80%,#6d675f 100%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.16),inset 0 0 0 3px #050505,0 70px 120px -45px rgba(0,0,0,1);transform-style:preserve-3d;will-change:transform}
 .device .key{position:absolute;width:3px;border-radius:2px;background:linear-gradient(90deg,#4a4640,#161514)}
 .device .k1{left:-3px;top:19%;height:6%}.device .k2{left:-3px;top:28%;height:10%}.device .k3{right:-3px;top:25%;height:14%;transform:scaleX(-1)}
 .print .screen{border-radius:43px;border:0;box-shadow:none}
 .island{position:absolute;z-index:4;top:12px;left:50%;width:30%;height:27px;transform:translateX(-50%);background:#000;border-radius:20px}
 .glare{position:absolute;inset:0;z-index:3;pointer-events:none;background:radial-gradient(circle at var(--gx,28%) var(--gy,18%),rgba(255,255,255,.16),transparent 42%),linear-gradient(115deg,rgba(255,255,255,.07) 0%,transparent 38%)}
 .print .screen .top{top:50px}
+.mag,.floaty{transform-style:preserve-3d;will-change:transform}
+.floaty{animation:bob 6.5s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translate3d(0,0,0) rotateZ(-1.2deg)}50%{transform:translate3d(0,-16px,0) rotateZ(1.2deg)}}
+.device .edge{position:absolute;inset:0;border-radius:52px;background:linear-gradient(150deg,#4a4540,#121110 40%,#0a0a0a 60%,#3f3a34);transform:translateZ(calc(var(--z) * -1.6px));pointer-events:none}
+.device .screen{transform:translateZ(1px)}
+.floor{position:absolute;z-index:-1;left:8%;right:8%;bottom:-50px;height:40px;pointer-events:none;will-change:transform}
+.floor i{display:block;width:100%;height:100%;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.9),rgba(0,0,0,.4) 60%,transparent);filter:blur(7px);animation:floorPulse 6.5s ease-in-out infinite}
+@keyframes floorPulse{0%,100%{transform:scale(1);opacity:.9}50%{transform:scale(.82);opacity:.55}}
+.stage{transform-style:preserve-3d}
+.stage .float{transition:transform .2s linear}
+@media (prefers-reduced-motion:reduce){.floaty,.floor i{animation:none}}
 .print .tape{position:absolute;z-index:3;top:-13px;left:50%;width:116px;height:30px;margin-left:-58px;background:rgba(255,91,31,.86);transform:rotate(-5deg);box-shadow:0 2px 6px rgba(0,0,0,.3);animation:tapeIn .35s .85s cubic-bezier(.2,.8,.2,1) both}
 .fan{position:absolute;z-index:-1;top:9%;left:15%;width:70%;padding:7px 7px 24px;background:#E7E1D6;border-radius:4px;box-shadow:0 30px 60px -18px rgba(0,0,0,.95)}
 .fan img{display:block;width:100%;aspect-ratio:9/16;object-fit:cover;filter:saturate(.8) contrast(1.02)}
@@ -598,15 +609,19 @@ footer .brand .logo{height:18px}
     <div class="stage">
       <figure class="print">
         <canvas class="amb" id="amb" aria-hidden="true"></canvas>
+        <div class="mag" id="mag"><div class="floaty">
         <div class="device" id="device">
+        <i class="edge" style="--z:1" aria-hidden="true"></i><i class="edge" style="--z:2" aria-hidden="true"></i><i class="edge" style="--z:3" aria-hidden="true"></i><i class="edge" style="--z:4" aria-hidden="true"></i><i class="edge" style="--z:5" aria-hidden="true"></i><i class="edge" style="--z:6" aria-hidden="true"></i>
         <i class="key k1" aria-hidden="true"></i><i class="key k2" aria-hidden="true"></i><i class="key k3" aria-hidden="true"></i>
         <div class="screen">
           <span class="island" aria-hidden="true"></span><span class="glare" id="glare" aria-hidden="true"></span>
-          <video id="reel" src="media/showreel.mp4?v=4" poster="media/showreel.jpg?v=4" autoplay muted loop playsinline preload="auto" aria-label="DGX Studio showreel"></video>
-          <div class="top"><span class="chip-s">● Showreel '26</span><button class="chip-s" id="sound" type="button">Sound on</button></div>
+          <video id="reel" src="media/showreel.mp4?v=4" poster="media/showreel.jpg?v=4" autoplay muted loop playsinline preload="auto" aria-label="DGX Studio best edit: luxury real estate tour"></video>
+          <div class="top"><span class="chip-s">● Best edit</span><button class="chip-s" id="sound" type="button">Sound on</button></div>
           <div class="bottom"><div class="scrub"><b id="bar"></b></div></div>
         </div>
         </div>
+        </div></div>
+        <div class="floor" id="floor" aria-hidden="true"><i></i></div>
       </figure>
       <div class="float f1"><strong class="ember-text">30</strong><span>editors</span></div>
       <div class="float f2"><strong>Test edit</strong><span>before you commit</span></div>
@@ -902,14 +917,33 @@ footer .brand .logo{height:18px}
 
 <script>
 (function(){
-  var v=document.getElementById("reel"),c=document.getElementById("amb"),d=document.getElementById("device"),g=document.getElementById("glare");
+  var v=document.getElementById("reel"),c=document.getElementById("amb"),d=document.getElementById("device"),m=document.getElementById("mag"),g=document.getElementById("glare"),fl=document.getElementById("floor");
+  var f1=document.querySelector(".stage .f1"),f2=document.querySelector(".stage .f2");
   if(c&&v){var x=c.getContext("2d");c.width=36;c.height=64;var last=0;
     (function draw(t){if(t-last>90&&v.readyState>=2){try{x.drawImage(v,0,0,36,64);}catch(e){}last=t;}requestAnimationFrame(draw);})(0);}
-  if(d&&window.matchMedia&&!matchMedia("(prefers-reduced-motion: reduce)").matches&&matchMedia("(pointer:fine)").matches){
-    window.addEventListener("mousemove",function(e){var r=d.getBoundingClientRect();var px=(e.clientX-(r.left+r.width/2))/innerWidth,py=(e.clientY-(r.top+r.height/2))/innerHeight;
-      d.style.transform="rotateY("+(px*20).toFixed(2)+"deg) rotateX("+(-py*14).toFixed(2)+"deg)";
-      g.style.setProperty("--gx",(45+px*90).toFixed(1)+"%");g.style.setProperty("--gy",(25+py*90).toFixed(1)+"%");},{passive:true});
-  }
+  if(!d||!m||!window.matchMedia||matchMedia("(prefers-reduced-motion: reduce)").matches||!matchMedia("(pointer:fine)").matches)return;
+  var T={rx:0,ry:0,mx:0,my:0,lift:0,gx:28,gy:18},C={rx:0,ry:0,mx:0,my:0,lift:0,gx:28,gy:18};
+  window.addEventListener("mousemove",function(e){
+    var r=m.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
+    var dx=e.clientX-cx,dy=e.clientY-cy,px=dx/innerWidth,py=dy/innerHeight;
+    var near=Math.hypot(dx/r.width,dy/r.height)<0.95;
+    T.ry=px*(near?34:20);T.rx=-py*(near?26:14);
+    T.mx=near?dx*0.12:0;T.my=near?dy*0.10:0;T.lift=near?1:0;
+    T.gx=45+px*90;T.gy=25+py*90;
+  },{passive:true});
+  document.addEventListener("mouseleave",function(){T.rx=T.ry=T.mx=T.my=T.lift=0;});
+  (function loop(){
+    for(var k in T)C[k]+=(T[k]-C[k])*0.08;
+    d.style.transform="rotateY("+C.ry.toFixed(2)+"deg) rotateX("+C.rx.toFixed(2)+"deg)";
+    m.style.transform="translate3d("+C.mx.toFixed(1)+"px,"+(C.my-C.lift*18).toFixed(1)+"px,"+(C.lift*70).toFixed(1)+"px) scale("+(1+C.lift*0.04).toFixed(3)+")";
+    if(fl){fl.style.opacity=(0.95-C.lift*0.4).toFixed(2);fl.style.transform="translateX("+(-C.ry*3.2-C.mx*0.5).toFixed(1)+"px) scale("+(1+Math.abs(C.ry)/45+C.lift*0.25).toFixed(3)+","+(1+C.lift*0.35).toFixed(3)+") skewX("+(-C.ry*0.9).toFixed(1)+"deg)";}
+    var sx=(-C.ry*2.4).toFixed(1),sy=(55+C.rx*2.2+C.lift*35).toFixed(1),sb=(110+C.lift*60).toFixed(0);
+    d.style.boxShadow="inset 0 0 0 1px rgba(255,255,255,.16),inset 0 0 0 3px #050505,"+sx+"px "+sy+"px "+sb+"px -40px rgba(0,0,0,1),"+(sx*0.4).toFixed(1)+"px "+(sy*0.35).toFixed(1)+"px 40px -20px rgba(0,0,0,.7)";
+    g.style.setProperty("--gx",C.gx.toFixed(1)+"%");g.style.setProperty("--gy",C.gy.toFixed(1)+"%");
+    if(f1)f1.style.transform="translate3d("+(-C.ry*1.4).toFixed(1)+"px,"+(C.rx*1.2).toFixed(1)+"px,0)";
+    if(f2)f2.style.transform="translate3d("+(-C.ry*2.2).toFixed(1)+"px,"+(C.rx*1.8).toFixed(1)+"px,0)";
+    requestAnimationFrame(loop);
+  })();
 })();
 </script>
 <script>
