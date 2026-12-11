@@ -1,5 +1,6 @@
-import { store, STAGES, H, D, now } from "./store.js?v=2";
-import { renderReview } from "./review.js?v=2";
+import { store, STAGES, H, D, now } from "./store.js?v=5";
+import { renderReview } from "./review.js?v=5";
+import { avatarSVG } from "./avatar.js?v=5";
 
 /* ---------- tiny helpers ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -18,6 +19,11 @@ export function statusOf(v) {
   return { key: "delivered", label: "Approved", detail: `Approved ${ago(v.delivered)}` };
 }
 export const spill = (v) => { const s = statusOf(v); return `<span class="pill" style="--c:var(--s-${s.key})">${s.label}</span>`; };
+/* admin client scope: "" = all clients */
+const SCOPE = "dgxhq.scope";
+export const scope = () => { const u = me(); if (!u || u.role !== "admin") return ""; const id = sessionStorage.getItem(SCOPE) || ""; return id && store.client(id) ? id : ""; };
+const SV = () => { const id = scope(); return id ? store.db.videos.filter((v) => v.clientId === id) : store.db.videos; };
+const SE = () => { const id = scope(); return id ? store.editors().filter((e) => store.client(id).editors.includes(e.id)) : store.editors(); };
 export const ago = (t) => { const s = Math.max(1, Math.round((now() - t) / 1000)); if (s < 60) return "just now"; const m = Math.round(s / 60); if (m < 60) return m + "m ago"; const h = Math.round(m / 60); if (h < 24) return h + "h ago"; return Math.round(h / 24) + "d ago"; };
 export const dueIn = (t) => { const d = t - now(); const late = d < 0; const a = Math.abs(d); const h = Math.round(a / H); const txt = h < 1 ? "under 1h" : h < 48 ? h + "h" : Math.round(h / 24) + "d"; return late ? `<span class="late">${txt} late</span>` : `due in ${txt}`; };
 export const money = (n) => "₹" + Number(n || 0).toLocaleString("en-IN");
@@ -103,7 +109,7 @@ const HOME = { admin: "overview", editor: "desk", client: "projects" };
 
 function counts(u) {
   const db = store.db;
-  if (u.role === "admin") return { qc: db.videos.filter((v) => v.stage === "qc").length, feed: db.alarms.filter((a) => a.status === "ringing").length || "", hiring: db.applications.filter((a) => a.status === "new").length || "" };
+  if (u.role === "admin") return { clients: db.clients.filter((c) => c.pending).length || "", qc: SV().filter((v) => v.stage === "qc").length, feed: db.alarms.filter((a) => a.status === "ringing").length || "", hiring: db.applications.filter((a) => a.status === "new").length || "" };
   if (u.role === "editor") { const mine = db.clients.filter((c) => c.editors.includes(u.id)).map((c) => c.id); return { desk: db.videos.filter((v) => v.editorId === u.id && v.stage !== "delivered").length, pool: db.videos.filter((v) => v.stage === "pool" && mine.includes(v.clientId)).length }; }
   return { projects: db.videos.filter((v) => v.clientId === u.clientId && v.stage !== "delivered").length };
 }
@@ -116,7 +122,7 @@ function shell(u, route, inner, crumb) {
   return `<div class="shell">
   <aside class="side"><div class="brand"><img src="logo.png" alt="DGX"><b>HQ</b><span>beta</span></div><nav class="nav" aria-label="Main">${nav}</nav>
   <div class="side-foot">${av(u)}<div class="who"><b>${esc(u.name)}</b><span>${esc(sub)}</span></div><button data-act="signout">Switch</button></div></aside>
-  <main class="main"><header class="top"><div class="crumb">${crumb}</div><div class="sp"></div>
+  <main class="main"><header class="top">${u.role === "admin" ? `<select class="inp scope" data-chg="scope" aria-label="Show client"><option value="">All clients</option>${store.db.clients.filter((c) => !c.pending).map((c) => `<option value="${c.id}" ${scope() === c.id ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select>` : ""}<div class="crumb">${crumb}</div><div class="sp"></div>
   ${u.role === "admin" ? `<a class="bell" href="#/feed" aria-label="Live feed">${ic("bell")}${ringing ? `<b>${ringing}</b>` : ""}</a>` : ""}
   ${u.role === "editor" ? `<button class="btn sec sm" data-act="post-update">${ic("feed")} Post update</button>` : ""}
   </header><div class="view" id="view"><div class="view-in">${inner}</div></div></main></div>`;
@@ -130,6 +136,7 @@ function render() {
   if (route === "apply") { app.innerHTML = applyPage(); bindTilt(app); return; }
   const u = me();
   if (!u || route === "login" || !route) { if (u && !route) { location.hash = "#/" + HOME[u.role]; return; } app.innerHTML = loginPage(); bindTilt(app); return; }
+  if (u.pending) { app.innerHTML = pendingPage(u); return; }
   const allowed = NAV[u.role].map((n) => n[0]).concat(u.role === "admin" ? ["client", "review"] : ["review"]);
   if (!allowed.includes(route)) { location.hash = "#/" + HOME[u.role]; return; }
   const v = $("#view"); lastScroll = v ? v.scrollTop : 0;
@@ -157,6 +164,10 @@ function canSee(u, v) {
   return v.clientId === u.clientId && (v.sentVersion || 0) > 0;
 }
 
+function pendingPage(u) {
+  return `<div class="public"><div class="wrap" style="max-width:560px;padding-top:90px;text-align:center"><img src="logo.png" alt="DGX" style="height:24px;width:auto"><div class="card pad" style="margin-top:34px;text-align:left"><h1>Thanks, ${esc(u.name)}</h1><p class="lede">Your account is waiting for approval. DGX only works with a few clients at a time, so Rohit or Jashan check every new account first. You'll get an email when you're in. Until then nothing in DGX HQ is visible to you.</p><div class="row" style="margin-top:20px"><button class="btn sec" data-act="signout">Sign out</button></div></div></div></div>`;
+}
+
 /* ---------- login ---------- */
 function loginPage() {
   const db = store.db;
@@ -168,20 +179,22 @@ function loginPage() {
   <div class="chips3d"><div class="chip3"><b>${db.users.filter((u) => u.role === "editor").length}</b>editors</div><div class="chip3"><b>${db.clients.length}</b>clients</div><div class="chip3"><b>${db.videos.filter((v) => v.stage !== "delivered").length}</b>videos in motion</div></div>
   <div class="row" style="margin-top:30px;gap:10px"><a class="btn sec" href="#/apply">Join as an editor</a><button class="btn ghost" data-act="client-signup">Sign up as a client</button></div></section>
   <section class="rside"><div class="monolith card tilt pad" data-k="8">
-  <div class="lift"><h2>Sign in</h2><p class="muted" style="margin:6px 0 18px;font-size:13px">Demo mode: pick anyone to see their view. Open another tab as a different person to test the alarm live.</p>
+  <div class="lift"><h2>Sign in</h2><p class="muted" style="margin:6px 0 18px;font-size:13px">Demo mode: pick anyone to see their view. In the live version everyone signs in with their own email, and only people you approve can get in.</p>
   <div class="stack">${store.admins().map((u) => row(u, "Admin, full access")).join("")}</div>
   <p class="dim" style="margin:16px 0 8px;font-size:12px">Editors</p><div class="stack">${store.editors().map((u) => row(u, u.code)).join("")}</div>
-  <p class="dim" style="margin:16px 0 8px;font-size:12px">Clients</p><div class="stack">${db.users.filter((u) => u.role === "client").map((u) => row(u, "Client portal")).join("")}</div>
+  <p class="dim" style="margin:16px 0 8px;font-size:12px">Clients</p><div class="stack">${db.users.filter((u) => u.role === "client" && !u.pending).map((u) => row(u, "Client portal")).join("")}</div>
   </div></div></section></div>`;
 }
 on("login", (el) => { signIn(el.dataset.id); unlockAudio(); const u = me(); if (u.role === "editor" && "Notification" in window && Notification.permission === "default") Notification.requestPermission(); location.hash = "#/" + HOME[u.role]; });
 on("signout", () => { stopSound(); signOut(); });
 
 
+on("scope", (el) => { sessionStorage.setItem(SCOPE, el.value); render(); toast(el.value ? "Showing " + store.client(el.value).name + " only" : "Showing all clients"); });
+
 /* ---------- PROGRESS (all roles) ---------- */
 const PFILTERS = [["all", "All", "var(--muted)"], ["pool", "Not started", "var(--s-pool)"], ["editing", "With editor", "var(--s-editing)"], ["qc", "Sent for review", "var(--s-qc)"], ["changes", "Changes requested", "var(--s-changes)"], ["client", "With client", "var(--s-client)"], ["delivered", "Approved", "var(--s-delivered)"]];
 let progFilter = "all";
-function scopeVideos(u) { const db = store.db; return u.role === "admin" ? db.videos : u.role === "editor" ? db.videos.filter((v) => v.editorId === u.id) : db.videos.filter((v) => v.clientId === u.clientId); }
+function scopeVideos(u) { const db = store.db; return u.role === "admin" ? SV() : u.role === "editor" ? db.videos.filter((v) => v.editorId === u.id) : db.videos.filter((v) => v.clientId === u.clientId); }
 const STEP = { pool: 0, editing: 1, changes: 1, qc: 2, client: 3, delivered: 4 };
 function progressTable(list, u, limit) {
   const rows = list.slice(0, limit || 999).map((v) => {
@@ -191,9 +204,9 @@ function progressTable(list, u, limit) {
     return `<tr class="${canOpen ? "clickable" : ""}" ${canOpen ? `data-act="open-video" data-id="${v.id}"` : ""}><td class="mono dim" style="width:80px">${esc(v.code)}</td><td><div class="t">${esc(v.title)}</div><div class="s">${u.role === "client" ? esc(v.format) : esc(c.name) + " · " + esc(v.format)}</div></td>
     <td>${e ? `<div class="row" style="gap:8px">${av(e, "sm")}<span>${esc(e.name)} <span class="code">${esc(e.code)}</span></span></div>` : `<span class="dim">Nobody yet</span>`}</td>
     <td><div class="steps" title="${s.label}">${steps}</div></td><td>${spill(v)}<div class="s" style="margin-top:4px">${s.detail}</div></td>
-    <td class="right muted" style="font-size:12.5px;white-space:nowrap">${v.stage === "delivered" ? "" : dueIn(v.due)}</td></tr>`;
+    <td class="right muted" style="font-size:12.5px;white-space:nowrap">${v.stage === "delivered" ? "" : dueIn(v.due)}</td>${u.role === "admin" ? `<td class="right">${e && v.stage === "editing" ? (store.db.alarms.some((a) => a.editorId === e.id && a.status === "ringing") ? `<span class="ringing">Ringing</span>` : `<button class="btn sec sm" data-act="ring" data-id="${e.id}" title="Ring ${esc(e.name)} for an update">${ic("bell")} Ring</button>`) : ""}</td>` : ""}</tr>`;
   }).join("");
-  return `<div class="card" style="overflow:auto"><table class="tbl prog"><thead><tr><th>Code</th><th>Video</th><th>Editor</th><th>Progress</th><th>Status</th><th class="right">Due</th></tr></thead><tbody>${rows || `<tr><td colspan="6"><div class="empty">Nothing in this status.</div></td></tr>`}</tbody></table></div>`;
+  return `<div class="card" style="overflow:auto"><table class="tbl prog"><thead><tr><th>Code</th><th>Video</th><th>Editor</th><th>Progress</th><th>Status</th><th class="right">Due</th>${u.role === "admin" ? "<th></th>" : ""}</tr></thead><tbody>${rows || `<tr><td colspan="6"><div class="empty">Nothing in this status.</div></td></tr>`}</tbody></table></div>`;
 }
 function progressChips(list, act = "pfil") {
   return `<div class="chips">${PFILTERS.map(([k, l, c]) => { const n = k === "all" ? list.length : list.filter((v) => statusOf(v).key === k).length; return `<button class="chip ${progFilter === k ? "on" : ""}" data-act="${act}" data-f="${k}" style="--c:${c}">${k === "all" ? "" : "<i></i>"}${l}<b>${n}</b></button>`; }).join("")}</div>`;
@@ -218,42 +231,45 @@ function isoPipeline() {
   return `<div class="iso-wrap"><div class="iso"><div class="iso-floor"></div>${cols}</div><div class="iso-legend">Live pipeline. Height = number of videos in each stage.</div></div>`;
 }
 function feedList(limit = 8, filter) {
-  const db = store.db;
+  const db = store.db; const sc = scope(); const team = sc ? store.client(sc).editors : null;
+  if (sc && !filter) filter = (x) => x.videoId ? store.video(x.videoId)?.clientId === sc : team.includes(x.editorId);
   const items = [
-    ...db.alarms.filter((a) => a.status === "ringing").map((a) => ({ at: a.at, html: `${av(store.user(a.editorId), "sm")}<div class="grow"><div class="t">${esc(store.user(a.editorId).name)} <span class="code">${esc(store.user(a.editorId).code)}</span></div><div class="s"><span class="ringing">Ringing</span> since ${ago(a.at)}${a.by === "auto" ? ", auto alarm" : ""}</div></div>` })),
+    ...db.alarms.filter((a) => a.status === "ringing" && (!team || team.includes(a.editorId))).map((a) => ({ at: a.at, html: `${av(store.user(a.editorId), "sm")}<div class="grow"><div class="t">${esc(store.user(a.editorId).name)} <span class="code">${esc(store.user(a.editorId).code)}</span></div><div class="s"><span class="ringing">Ringing</span> since ${ago(a.at)}${a.by === "auto" ? ", auto alarm" : ""}</div></div>` })),
     ...db.updates.filter((u) => !filter || filter(u)).map((u) => { const e = store.user(u.editorId), v = u.videoId && store.video(u.videoId); return { at: u.at, html: `${av(e, "sm")}<div class="grow"><div class="row between"><div class="t">${esc(e?.name)} <span class="code">${esc(e?.code)}</span></div><span class="s">${ago(u.at)}</span></div>${v ? `<div class="s">${esc(v.code)} ${esc(v.title)}</div>` : ""}<div class="q">${esc(u.text)}</div></div>` }; }),
   ].sort((a, b) => b.at - a.at).slice(0, limit);
   return items.length ? `<div class="list feed">${items.map((i) => `<div class="li">${i.html}</div>`).join("")}</div>` : `<div class="empty"><b>Quiet for now</b>Editor replies show up here the moment they answer an alarm.</div>`;
 }
 function overview(u) {
-  const db = store.db; const n = (k) => db.videos.filter((v) => v.stage === k).length;
-  const wk = db.videos.filter((v) => v.stage === "delivered" && now() - v.delivered < 7 * D).length;
-  const late = db.videos.filter((v) => v.stage !== "delivered" && v.due < now()).length;
-  const working = store.editors().map((e) => ({ e, vids: db.videos.filter((v) => v.editorId === e.id && v.stage === "editing"), last: db.updates.find((x) => x.editorId === e.id), ringing: db.alarms.some((a) => a.editorId === e.id && a.status === "ringing") })).filter((x) => x.vids.length);
+  const db = store.db; const VV = SV(); const n = (k) => VV.filter((v) => v.stage === k).length;
+  const wk = VV.filter((v) => v.stage === "delivered" && now() - v.delivered < 7 * D).length;
+  const late = VV.filter((v) => v.stage !== "delivered" && v.due < now()).length;
+  const working = SE().map((e) => ({ e, vids: VV.filter((v) => v.editorId === e.id && v.stage === "editing"), last: db.updates.find((x) => x.editorId === e.id), ringing: db.alarms.some((a) => a.editorId === e.id && a.status === "ringing") })).filter((x) => x.vids.length);
   const stat = (lbl, num, sub, c) => `<div class="card stat tilt" data-k="8"><div class="lbl"><i style="background:${c};box-shadow:0 0 10px ${c}"></i>${lbl}</div><div class="num">${num}</div><div class="sub">${sub}</div></div>`;
   const hr = new Date().getHours(); const greet = hr < 12 ? "Good morning" : hr < 17 ? "Good afternoon" : "Good evening";
-  const inner = `<div class="head"><div><h1>${greet}, ${esc(u.name)}</h1><p class="lede">${n("editing")} videos being edited, ${n("qc")} waiting on your QC${late ? `, <span class="late">${late} running late</span>` : ""}.</p></div><div class="row"><a class="btn sec" href="#/qc">${ic("film")} Open review queue</a><button class="btn pri" data-act="new-video">${ic("plus")} New video</button></div></div>
+  const inner = `<div class="head"><div><h1>${greet}, ${esc(u.name)}</h1><p class="lede">${n("editing") === 1 ? "1 video" : n("editing") + " videos"} with editors, ${n("qc")} waiting on your review${late ? `, <span class="late">${late} running late</span>` : ""}.</p></div><div class="row"><a class="btn sec" href="#/qc">${ic("film")} Open review queue</a><button class="btn pri" data-act="new-video">${ic("plus")} New video</button></div></div>
   <div class="grid g4">${stat("With editors", n("editing"), n("pool") + " not started yet", "var(--s-editing)")}${stat("Sent for review", n("qc"), "Your check comes next", "var(--s-qc)")}${stat("With clients", n("client"), "Waiting on approval", "var(--s-client)")}${stat("Approved this week", wk, "Last 7 days", "var(--s-delivered)")}</div>
-  <div style="margin-top:22px"><div><div class="row between" style="margin-bottom:10px"><h2>Progress</h2><a href="#/progress" class="muted" style="font-size:12.5px">Open full view</a></div><div style="margin-bottom:10px">${progressChips(db.videos, "ofil")}</div>${progressTable(db.videos.filter((v) => v.stage !== "delivered").sort((a, b) => a.due - b.due), u, 6)}</div>
+  <div style="margin-top:22px"><div><div class="row between" style="margin-bottom:10px"><h2>Progress</h2><a href="#/progress" class="muted" style="font-size:12.5px">Open full view</a></div><div style="margin-bottom:10px">${progressChips(VV, "ofil")}</div>${progressTable(VV.filter((v) => v.stage !== "delivered").sort((a, b) => a.due - b.due), u, 6)}</div>
   </div>
-  <div class="split" style="margin-top:16px"><div class="card"><div class="pad row between" style="padding-bottom:10px"><h2>Editing right now</h2><span class="muted" style="font-size:12.5px">Ring anyone to get an update</span></div>
+  <div class="split" style="margin-top:16px"><div class="card"><div class="pad row between" style="padding-bottom:10px"><h2>Editing right now</h2><button class="btn sec sm" data-act="ring-all">${ic("bell")} Ring everyone editing</button></div>
   <div class="list">${working.map((x) => `<div class="li">${av(x.e)}<div class="grow"><div class="t">${esc(x.e.name)} <span class="code">${esc(x.e.code)}</span></div><div class="s">${x.vids.map((v) => `${esc(v.code)} ${esc(v.title)}`).join(", ")}</div><div class="s dim">${x.last ? "Last update " + ago(x.last.at) : "No update yet"}</div></div>${x.ringing ? `<span class="ringing" style="min-width:96px">Ringing</span>` : `<button class="btn sec sm" data-act="ring" data-id="${x.e.id}">${ic("bell")} Ring</button>`}</div>`).join("") || `<div class="empty"><b>No one is editing</b>Assign videos from a client's board.</div>`}</div></div>
   <div class="card"><div class="pad row between" style="padding-bottom:6px"><h2>Live feed</h2><a href="#/feed" class="muted" style="font-size:12.5px">See all</a></div>${feedList(5)}</div></div>`;
   return [inner, "<b>Overview</b>"];
 }
+on("ring-all", () => { const ids = [...new Set(SV().filter((v) => v.stage === "editing" && v.editorId).map((v) => v.editorId))]; ids.forEach((id) => store.ring(id, me().id)); toast(`Ringing ${ids.length} editors. Their replies land in the live feed.`); });
 on("ring", (el) => { store.ring(el.dataset.id, me().id); toast("Ringing " + store.user(el.dataset.id).name + ". It keeps ringing until they reply."); });
 
 /* ---------- ADMIN: clients ---------- */
 function clientsView() {
-  const db = store.db;
-  const cards = db.clients.map((c) => {
+  const db = store.db; const pend = db.clients.filter((c) => c.pending);
+  const cards = db.clients.filter((c) => !c.pending).map((c) => {
     const vids = db.videos.filter((v) => v.clientId === c.id); const act = vids.filter((v) => v.stage !== "delivered");
     return `<a class="card pad tilt" data-k="7" href="#/client/${c.id}" style="text-decoration:none;display:block"><div class="lift"><div class="row between"><span class="tag">${esc(c.niche)}</span><div class="avs">${c.editors.map((id) => av(store.user(id), "sm")).join("")}</div></div>
     <h2 style="margin-top:16px">${esc(c.name)}</h2><p class="muted" style="font-size:12.5px;margin-top:4px">${esc(c.plan)}</p>
     <div class="row" style="gap:16px;margin-top:18px">${["editing", "qc", "client"].map((k) => `<div><div style="font-family:var(--sans);font-weight:800;font-size:22px;font-stretch:120%;color:${sColor(k)}">${vids.filter((v) => v.stage === k).length}</div><div class="dim" style="font-size:11.5px">${stageOf(k).label}</div></div>`).join("")}<div><div style="font-family:var(--sans);font-weight:800;font-size:22px;font-stretch:120%">${vids.filter((v) => v.stage === "delivered").length}</div><div class="dim" style="font-size:11.5px">Delivered</div></div></div>
     <p class="dim" style="font-size:12px;margin-top:16px">${act.length} active, ${c.editors.length} editors on the team</p></div></a>`;
   }).join("");
-  return [`<div class="head"><div><h1>Clients</h1><p class="lede">Open a client to manage its team and its videos.</p></div><button class="btn pri" data-act="new-client">${ic("plus")} Add client</button></div><div class="grid g3">${cards}</div>`, "<b>Clients</b>"];
+  const req = pend.length ? `<div class="card" style="margin-bottom:16px"><div class="pad" style="padding-bottom:6px"><h2>New sign-ups waiting <span class="dim mono">${pend.length}</span></h2><p class="muted" style="font-size:12.5px;margin-top:4px">They can't see anything until you approve. Check they're a real business first.</p></div><div class="list">${pend.map((c) => `<div class="li"><span class="av">${esc(c.name[0])}</span><div class="grow"><div class="t">${esc(c.name)}</div><div class="s">${esc(c.niche)} · ${esc(c.email || "")} · signed up ${ago(c.since)}</div></div><button class="btn ok sm" data-act="c-approve" data-id="${c.id}">${ic("check")} Approve</button><button class="btn ghost sm" data-act="c-decline" data-id="${c.id}">Decline</button></div>`).join("")}</div></div>` : "";
+  return [`<div class="head"><div><h1>Clients</h1><p class="lede">Open a client to manage its team and its videos.</p></div><button class="btn pri" data-act="new-client">${ic("plus")} Add client</button></div>${req}<div class="grid g3">${cards}</div>`, "<b>Clients</b>"];
 }
 on("new-client", () => {
   modal("Add client", `<div class="field"><label for="cn">Client name</label><input id="cn" class="inp" placeholder="e.g. Acme Studios"></div><div class="field"><label for="cni">Niche</label><input id="cni" class="inp" placeholder="e.g. Real estate"></div><div class="field"><label for="cp">Plan</label><input id="cp" class="inp" placeholder="e.g. 12 videos / month"></div><div class="err" id="ce"></div>`,
@@ -276,6 +292,8 @@ function vcard(v) {
   const e = store.user(v.editorId);
   return `<a class="vcard" href="#/review/${v.id}" style="text-decoration:none"><div class="row between"><span class="code">${esc(v.code)}</span>${v.revisions ? `<span class="tag" title="Revision loops">${ic("loop", "ic")} ${v.revisions}</span>` : ""}</div><div class="t">${esc(v.title)}</div><div class="m">${e ? av(e, "sm") + esc(e.name) : `<span class="dim">Unclaimed</span>`}<span style="margin-left:auto">${v.stage === "delivered" ? "Done" : dueIn(v.due)}</span></div></a>`;
 }
+on("c-approve", (el) => { const c = store.client(el.dataset.id); store.approveClient(c.id); toast(c.name + " approved. They can sign in now."); });
+on("c-decline", (el) => { const c = store.client(el.dataset.id); store.declineClient(c.id); toast(c.name + " declined and removed."); });
 on("team", (el) => { store.toggleTeam(el.dataset.c, el.dataset.e); });
 on("new-video", (el) => {
   const db = store.db; const pre = el.dataset.c || "";
@@ -294,8 +312,8 @@ on("new-video", (el) => {
 /* ---------- ADMIN: editors ---------- */
 function editorsView() {
   const db = store.db;
-  const rows = store.editors().map((e) => {
-    const cl = db.clients.filter((c) => c.editors.includes(e.id)); const act = db.videos.filter((v) => v.editorId === e.id && v.stage !== "delivered");
+  const rows = SE().map((e) => {
+    const cl = db.clients.filter((c) => c.editors.includes(e.id)); const act = SV().filter((v) => v.editorId === e.id && v.stage !== "delivered");
     const last = db.updates.find((x) => x.editorId === e.id); const ringing = db.alarms.some((a) => a.editorId === e.id && a.status === "ringing");
     return `<tr><td><div class="row">${av(e)}<div><b style="color:var(--cream)">${esc(e.name)}</b><div class="code">${esc(e.code)}</div></div></div></td>
     <td><div class="row wrap" style="gap:6px">${cl.map((c) => `<span class="tag">${esc(c.name)}</span>`).join("") || `<span class="dim">No client yet</span>`}</div></td>
@@ -312,8 +330,8 @@ on("auto-every", (el) => { const e = store.user(el.dataset.id); store.setAuto(e.
 
 /* ---------- ADMIN: QC queue ---------- */
 function qcView() {
-  const db = store.db; const list = db.videos.filter((v) => v.stage === "qc");
-  const withC = db.videos.filter((v) => v.stage === "client");
+  const db = store.db; const list = SV().filter((v) => v.stage === "qc");
+  const withC = SV().filter((v) => v.stage === "client");
   const item = (v) => { const e = store.user(v.editorId), c = store.client(v.clientId), last = v.versions[v.versions.length - 1]; const open = v.comments.filter((x) => !x.resolved && x.v === last?.v).length; return `<a class="li clickable" href="#/review/${v.id}" style="text-decoration:none">${av(e)}<div class="grow"><div class="t"><span class="code">${esc(v.code)}</span> ${esc(v.title)}</div><div class="s">${esc(c.name)} · V${last?.v || 0} uploaded ${last ? ago(last.at) : ""} by ${esc(e?.name)}</div></div>${open ? `<span class="tag">${open} open notes</span>` : ""}${spill(v)}</a>`; };
   return [`<div class="head"><div><h1>Review queue</h1><p class="lede">Every draft lands here first. Check it, then send it to the client or back to the editor.</p></div></div>
   <div class="card"><div class="pad" style="padding-bottom:6px"><h2>Waiting on your check <span class="dim mono">${list.length}</span></h2></div><div class="list">${list.map(item).join("") || `<div class="empty"><b>All checked</b>New drafts show up here as soon as an editor uploads.</div>`}</div></div>
@@ -352,11 +370,12 @@ on("new-job", () => {
 /* ---------- ADMIN: leaderboard ---------- */
 function stats() {
   const db = store.db;
-  return store.editors().map((e) => {
-    const done = db.videos.filter((v) => v.editorId === e.id && v.stage === "delivered");
+  const VV = SV();
+  return SE().map((e) => {
+    const done = VV.filter((v) => v.editorId === e.id && v.stage === "delivered");
     const onTime = done.filter((v) => v.delivered <= v.due + 2 * H).length;
     const revs = done.reduce((s, v) => s + v.revisions, 0);
-    const active = db.videos.filter((v) => v.editorId === e.id && v.stage !== "delivered" && v.stage !== "pool").length;
+    const active = VV.filter((v) => v.editorId === e.id && v.stage !== "delivered" && v.stage !== "pool").length;
     const replies = db.alarms.filter((a) => a.editorId === e.id && a.status === "answered");
     const avgReply = replies.length ? replies.reduce((s, a) => s + (a.answeredAt - a.at), 0) / replies.length / 60e3 : null;
     const score = done.length * 10 + onTime * 5 - revs * 4 + active * 2;
@@ -373,7 +392,7 @@ function leaderboardView() {
 
 /* ---------- ADMIN: revision loops ---------- */
 function loopsView() {
-  const db = store.db; const list = db.videos.filter((v) => v.revisions > 0).sort((a, b) => b.revisions - a.revisions); const max = Math.max(1, ...list.map((v) => v.revisions));
+  const db = store.db; const list = SV().filter((v) => v.revisions > 0).sort((a, b) => b.revisions - a.revisions); const max = Math.max(1, ...list.map((v) => v.revisions));
   const per = stats().filter((x) => x.done).sort((a, b) => b.avgRev - a.avgRev);
   return [`<div class="head"><div><h1>Revision loops</h1><p class="lede">Every "needs a fix" from QC and every change request from a client adds a loop. Videos that keep bouncing are where time goes.</p></div></div>
   <div class="split"><div class="card"><div class="pad" style="padding-bottom:6px"><h2>Videos that bounced</h2></div><div class="list">${list.map((v) => { const e = store.user(v.editorId); return `<a class="li clickable" href="#/review/${v.id}" style="text-decoration:none"><div class="grow"><div class="t"><span class="code">${esc(v.code)}</span> ${esc(v.title)}</div><div class="s">${esc(store.client(v.clientId).name)} · ${esc(e?.name || "Unclaimed")}</div><div class="bar" style="margin-top:8px"><i style="width:${(v.revisions / max) * 100}%"></i></div></div><b style="font-family:var(--sans);font-stretch:120%;font-size:20px;color:var(--ember-2)">${v.revisions}</b>${spill(v)}</a>`; }).join("") || `<div class="empty"><b>No loops</b>Every video went through first time.</div>`}</div></div>
@@ -383,12 +402,12 @@ function loopsView() {
 /* ---------- ADMIN: payouts ---------- */
 let payFilter = "owed";
 function payoutsView() {
-  const db = store.db; const list = db.payouts.filter((p) => payFilter === "all" || p.status === payFilter);
-  const owed = db.payouts.filter((p) => p.status === "owed").reduce((s, p) => s + p.amount, 0);
-  const paid = db.payouts.filter((p) => p.status === "paid").reduce((s, p) => s + p.amount, 0);
+  const db = store.db; const inS = (p) => !scope() || store.video(p.videoId)?.clientId === scope(); const PP = db.payouts.filter(inS); const list = PP.filter((p) => payFilter === "all" || p.status === payFilter);
+  const owed = PP.filter((p) => p.status === "owed").reduce((s, p) => s + p.amount, 0);
+  const paid = PP.filter((p) => p.status === "paid").reduce((s, p) => s + p.amount, 0);
   const rows = list.map((p) => { const e = store.user(p.editorId), v = store.video(p.videoId); return `<tr><td><div class="row">${av(e, "sm")}<span>${esc(e?.name)} <span class="code">${esc(e?.code)}</span></span></div></td><td>${v ? `<span class="code">${esc(v.code)}</span> ${esc(v.title)}` : "–"}</td><td class="muted">${ago(p.at)}</td><td><b>${money(p.amount)}</b></td><td>${p.status === "paid" ? `<span class="pill" style="--c:var(--s-delivered)">Paid</span>` : `<span class="pill" style="--c:var(--s-qc)">Owed</span>`}</td><td class="right"><button class="btn ${p.status === "paid" ? "ghost" : "sec"} sm" data-act="paid" data-id="${p.id}">${p.status === "paid" ? "Undo" : "Mark paid"}</button></td></tr>`; }).join("");
   return [`<div class="head"><div><h1>Payouts</h1><p class="lede">A record of what each editor is owed. A line is added automatically when a client approves a video. Pay them your usual way, then mark it paid.</p></div></div>
-  <div class="grid g3"><div class="card stat tilt"><div class="lbl"><i style="background:var(--s-qc)"></i>Owed now</div><div class="num">${money(owed)}</div></div><div class="card stat tilt"><div class="lbl"><i style="background:var(--s-delivered)"></i>Paid so far</div><div class="num">${money(paid)}</div></div><div class="card stat tilt"><div class="lbl"><i style="background:var(--ember)"></i>Editors waiting</div><div class="num">${new Set(db.payouts.filter((p) => p.status === "owed").map((p) => p.editorId)).size}</div></div></div>
+  <div class="grid g3"><div class="card stat tilt"><div class="lbl"><i style="background:var(--s-qc)"></i>Owed now</div><div class="num">${money(owed)}</div></div><div class="card stat tilt"><div class="lbl"><i style="background:var(--s-delivered)"></i>Paid so far</div><div class="num">${money(paid)}</div></div><div class="card stat tilt"><div class="lbl"><i style="background:var(--ember)"></i>Editors waiting</div><div class="num">${new Set(PP.filter((p) => p.status === "owed").map((p) => p.editorId)).size}</div></div></div>
   <div class="row" style="margin:18px 0 12px"><div class="tabs">${["owed", "paid", "all"].map((f) => `<button class="${payFilter === f ? "on" : ""}" data-act="pf" data-f="${f}">${f[0].toUpperCase() + f.slice(1)}</button>`).join("")}</div></div>
   <div class="card" style="overflow:auto"><table class="tbl"><thead><tr><th>Editor</th><th>Video</th><th>Added</th><th>Amount</th><th>Status</th><th></th></tr></thead><tbody>${rows || `<tr><td colspan="6"><div class="empty">Nothing here.</div></td></tr>`}</tbody></table></div>`, "<b>Payouts</b>"];
 }
@@ -488,47 +507,58 @@ function applyPage() {
 }
 on("apply", (el) => {
   const j = store.db.jobs.find((x) => x.id === el.dataset.id);
-  modal("Apply: " + j.title, `<div class="grid g2"><div class="field"><label for="an">Name</label><input id="an" class="inp"></div><div class="field"><label for="ae">Email</label><input id="ae" class="inp" type="email"></div></div><div class="field"><label for="ap">Portfolio link</label><input id="ap" class="inp" placeholder="Drive, Behance or Instagram"></div><div class="field"><label for="as">Skills and software</label><input id="as" class="inp" placeholder="e.g. Captions, Premiere, After Effects"></div><div class="field"><label for="ar">Your rate</label><input id="ar" class="inp" placeholder="e.g. ₹900 per reel"></div><div class="err" id="aerr"></div>`,
+  modal("Apply: " + j.title, `<div class="grid g2"><div class="field"><label for="an">Name</label><input id="an" class="inp"></div><div class="field"><label for="ae">Email</label><input id="ae" class="inp" type="email"></div></div><div class="field"><label for="ap">Portfolio link</label><input id="ap" class="inp" placeholder="Drive, Behance or Instagram"></div><div class="field"><label for="as">Skills and software</label><input id="as" class="inp" placeholder="e.g. Captions, Premiere, After Effects"></div><div class="grid g2"><div class="field"><label for="ar">Your rate</label><input id="ar" class="inp" placeholder="e.g. ₹900 per reel"></div><div class="field"><label for="ag">You are</label><select id="ag" class="inp"><option value="">Prefer not to say</option><option value="m">Male</option><option value="f">Female</option></select></div></div><div class="err" id="aerr"></div>`,
     `<button class="btn ghost" data-close>Cancel</button><button class="btn pri" id="ago">Send application</button>`, (s, close) => {
       s.querySelectorAll("input").forEach((i) => (i.oninput = () => ($("#aerr", s).textContent = "")));
-      $("#ago", s).onclick = () => { const name = $("#an", s).value.trim(), email = $("#ae", s).value.trim(), portfolio = $("#ap", s).value.trim(); if (!name || !portfolio) { $("#aerr", s).textContent = "Name and portfolio link are needed."; return; } if (!/^\S+@\S+\.\S+$/.test(email)) { $("#aerr", s).textContent = "Enter a valid email."; return; } store.apply({ jobId: j.id, name, email, portfolio, skills: $("#as", s).value.trim() || "Not given", rate: $("#ar", s).value.trim() || "Not given" }); close(); welcome(name, "Application sent", "We review every application. If it's a fit, you'll get a paid trial edit and then your DGX ID."); };
+      $("#ago", s).onclick = () => { const name = $("#an", s).value.trim(), email = $("#ae", s).value.trim(), portfolio = $("#ap", s).value.trim(); if (!name || !portfolio) { $("#aerr", s).textContent = "Name and portfolio link are needed."; return; } if (!/^\S+@\S+\.\S+$/.test(email)) { $("#aerr", s).textContent = "Enter a valid email."; return; } store.apply({ jobId: j.id, name, email, portfolio, skills: $("#as", s).value.trim() || "Not given", rate: $("#ar", s).value.trim() || "Not given", gender: $("#ag", s).value }); close(); welcome(name, "Application sent", "We review every application. If it's a fit, you'll get a paid trial edit and then your DGX ID.", $("#ag", s).value); };
     });
 });
 
 
 /* ---------- 3D welcome ---------- */
-export function welcome(name, sub, line) {
+export function welcome(name, sub, line, gender) {
   const cubes = [[-150, -120], [160, -90], [-170, 110], [150, 130], [0, -170], [10, 170]].map(([x, y], i) => `<div class="w-cube" style="left:${137 + x}px;top:${137 + y}px;--x:${-x * 0.25}px;--y:${-y * 0.25}px;--d:${i * 0.25}s"><i></i><i></i><i></i><i></i><i></i><i></i></div>`).join("");
   const burst = Array.from({ length: 22 }, (_, i) => { const a = (i / 22) * Math.PI * 2, r = 140 + Math.random() * 120; return `<i style="--x:${Math.cos(a) * r}px;--y:${Math.sin(a) * r}px"></i>`; }).join("");
   const d = document.createElement("div"); d.className = "welcome"; d.setAttribute("role", "dialog"); d.setAttribute("aria-label", "Welcome");
-  d.innerHTML = `<div class="w-burst" aria-hidden="true">${burst}</div><div class="w-scene" aria-hidden="true"><div class="w-orbit"><i></i><i></i><i></i></div>${cubes}<div class="w-badge">${Array.from({ length: 8 }, (_, i) => `<i class="edge" style="--z:${i + 1}"></i>`).join("")}<div class="w-face"><img src="logo.png" alt=""><b>${esc(name)}</b>${sub ? `<span>${esc(sub)}</span>` : ""}</div></div></div>
+  d.innerHTML = `<div class="w-burst" aria-hidden="true">${burst}</div><div class="w-scene" aria-hidden="true"><div class="w-orbit"><i></i><i></i><i></i></div>${cubes}${gender === "m" || gender === "f" ? `<div class="w-person"><div class="w-pedestal"></div>${avatarSVG(gender)}<div class="w-tag"><b>${esc(name)}</b>${sub ? `<span>${esc(sub)}</span>` : ""}</div></div>` : `<div class="w-badge">${Array.from({ length: 8 }, (_, i) => `<i class="edge" style="--z:${i + 1}"></i>`).join("")}<div class="w-face"><img src="logo.png" alt=""><b>${esc(name)}</b>${sub ? `<span>${esc(sub)}</span>` : ""}</div></div>`}</div>
   <div class="w-copy"><h2>Welcome to DGX, ${esc(name.split(" ")[0])}</h2><p>${esc(line)}</p><button class="btn pri" style="height:42px;padding:0 22px">Let's go</button></div>`;
   document.body.appendChild(d);
   const close = () => { d.style.transition = "opacity .35s"; d.style.opacity = "0"; setTimeout(() => d.remove(), 350); };
   d.querySelector(".btn").onclick = close; d.querySelector(".btn").focus();
 }
 function maybeWelcome(u) {
-  if (!u || u.role === "admin") return; const k = "dgxhq.welcomed." + u.id;
+  if (!u || u.role === "admin" || u.pending) return; const k = "dgxhq.welcomed." + u.id;
   try { if (localStorage.getItem(k)) return; localStorage.setItem(k, "1"); } catch (e) {}
-  setTimeout(() => welcome(u.name, u.role === "editor" ? u.code : "Client portal", u.role === "editor" ? "Your desk is ready. Claim a video, upload drafts, and answer the alarm when it rings." : "Follow every video from raw files to approved, and review drafts right here."), 250);
+  setTimeout(() => welcome(u.name, u.role === "editor" ? u.code : "Client portal", u.role === "editor" ? "Your desk is ready. Claim a video, upload drafts, and answer the alarm when it rings." : "Follow every video from raw files to approved, and review drafts right here.", u.gender), 250);
 }
 on("client-signup", () => {
-  modal("Sign up as a client", `<div class="field"><label for="sb1">Business name</label><input id="sb1" class="inp" placeholder="e.g. Acme Realty"></div><div class="field"><label for="sb2">What do you make?</label><input id="sb2" class="inp" placeholder="e.g. Real estate reels"></div><div class="field"><label for="sb3">Email</label><input id="sb3" class="inp" type="email"></div><div class="err" id="sbe"></div>`,
+  modal("Sign up as a client", `<div class="field"><label for="sb1">Business name</label><input id="sb1" class="inp" placeholder="e.g. Acme Realty"></div><div class="field"><label for="sb2">What do you make?</label><input id="sb2" class="inp" placeholder="e.g. Real estate reels"></div><div class="field"><label for="sb3">Email</label><input id="sb3" class="inp" type="email"></div><div class="field"><label for="sb4">You are</label><select id="sb4" class="inp"><option value="">Prefer not to say</option><option value="m">Male</option><option value="f">Female</option></select></div><div class="err" id="sbe"></div>`,
     `<button class="btn ghost" data-close>Cancel</button><button class="btn pri" id="sbg">Create account</button>`, (s, close) => {
       s.querySelectorAll("input").forEach((i) => (i.oninput = () => ($("#sbe", s).textContent = "")));
-      $("#sbg", s).onclick = () => { const n = $("#sb1", s).value.trim(), em = $("#sb3", s).value.trim(); if (!n) { $("#sbe", s).textContent = "Enter your business name."; return; } if (!/^\S+@\S+\.\S+$/.test(em)) { $("#sbe", s).textContent = "Enter a valid email."; return; } const cid = store.addClient({ name: n, niche: $("#sb2", s).value.trim() || "General", plan: "New client" }); const cu = store.db.users.find((x) => x.clientId === cid); close(); signIn(cu.id); location.hash = "#/projects"; };
+      $("#sbg", s).onclick = () => { const n = $("#sb1", s).value.trim(), em = $("#sb3", s).value.trim(); if (!n) { $("#sbe", s).textContent = "Enter your business name."; return; } if (!/^\S+@\S+\.\S+$/.test(em)) { $("#sbe", s).textContent = "Enter a valid email."; return; } const cid = store.addClient({ name: n, niche: $("#sb2", s).value.trim() || "General", plan: "New client", email: em, pending: true, gender: $("#sb4", s).value }); const cu = store.db.users.find((x) => x.clientId === cid); close(); signIn(cu.id); location.hash = "#/projects"; };
     });
 });
 
 /* ---------- alarm (editor side) ---------- */
 let actx = null, beepT = null, shown = null;
 function unlockAudio() { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume(); } catch (e) {} }
+let tone = null;
 function playAlarm() {
-  if (beepT) return; unlockAudio(); if (!actx) return;
+  if (beepT || (tone && !tone.paused)) return; unlockAudio();
+  // Custom DGX ringtone (alarm.mp3) if it exists, else the built-in beep.
+  try {
+    tone = tone || new Audio("alarm.mp3"); tone.loop = true; tone.volume = 1;
+    tone.play().then(() => { if (navigator.vibrate) navigator.vibrate([400, 200, 400, 200, 400]); }).catch(() => beepFallback());
+    tone.onerror = () => beepFallback();
+    return;
+  } catch (e) { beepFallback(); }
+}
+function beepFallback() {
+  if (beepT) return; if (tone) { try { tone.pause(); } catch (e) {} } unlockAudio(); if (!actx) return;
   const beep = () => { const t = actx.currentTime; [0, 0.18, 0.36].forEach((d, i) => { const o = actx.createOscillator(), g = actx.createGain(); o.type = "square"; o.frequency.value = i % 2 ? 1320 : 990; g.gain.setValueAtTime(0.0001, t + d); g.gain.exponentialRampToValueAtTime(0.18, t + d + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.15); o.connect(g).connect(actx.destination); o.start(t + d); o.stop(t + d + 0.16); }); if (navigator.vibrate) navigator.vibrate([200, 100, 200]); };
   beep(); beepT = setInterval(beep, 1200);
 }
-function stopSound() { clearInterval(beepT); beepT = null; }
+function stopSound() { clearInterval(beepT); beepT = null; if (tone) { try { tone.pause(); tone.currentTime = 0; } catch (e) {} } }
 function checkAlarm(u) {
   if (!u || u.role !== "editor") { stopSound(); return; }
   const a = store.db.alarms.find((x) => x.editorId === u.id && x.status === "ringing");

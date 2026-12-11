@@ -2,7 +2,7 @@
 // so an admin ringing an editor in one tab rings the editor in another tab.
 // The same API will later be backed by Supabase.
 
-const KEY = "dgxhq.v5";
+const KEY = "dgxhq.v7";
 const chan = "BroadcastChannel" in window ? new BroadcastChannel("dgxhq") : null;
 const listeners = new Set();
 
@@ -16,11 +16,11 @@ function seed() {
   const users = [
     { id: "u_rohit", role: "admin", name: "Rohit", hue: 18 },
     { id: "u_jashan", role: "admin", name: "Jashan", hue: 200 },
-    { id: "e1", role: "editor", name: "Aman", code: "DGX-001", hue: 30, rate: 900, skills: ["Talking head", "Captions"], auto: { on: true, every: 3 }, lastAuto: t - 1 * H, joined: t - 90 * D },
-    { id: "e2", role: "editor", name: "Priya", code: "DGX-002", hue: 330, rate: 1200, skills: ["Motion graphics", "UI"], auto: { on: false, every: 2 }, joined: t - 80 * D },
-    { id: "e3", role: "editor", name: "Karan", code: "DGX-003", hue: 150, rate: 1500, skills: ["Cinematic", "Real estate"], auto: { on: true, every: 2 }, lastAuto: t - 0.5 * H, joined: t - 70 * D },
-    { id: "e4", role: "editor", name: "Sneha", code: "DGX-004", hue: 260, rate: 800, skills: ["Podcast clips", "Captions"], auto: { on: false, every: 4 }, joined: t - 40 * D },
-    { id: "e5", role: "editor", name: "Vikram", code: "DGX-005", hue: 50, rate: 1000, skills: ["Ads", "Hooks"], auto: { on: false, every: 3 }, joined: t - 20 * D },
+    { id: "e1", role: "editor", name: "Aman", gender: "m", code: "DGX-001", hue: 30, rate: 900, skills: ["Talking head", "Captions"], auto: { on: true, every: 3 }, lastAuto: t - 1 * H, joined: t - 90 * D },
+    { id: "e2", role: "editor", name: "Priya", gender: "f", code: "DGX-002", hue: 330, rate: 1200, skills: ["Motion graphics", "UI"], auto: { on: false, every: 2 }, joined: t - 80 * D },
+    { id: "e3", role: "editor", name: "Karan", gender: "m", code: "DGX-003", hue: 150, rate: 1500, skills: ["Cinematic", "Real estate"], auto: { on: true, every: 2 }, lastAuto: t - 0.5 * H, joined: t - 70 * D },
+    { id: "e4", role: "editor", name: "Sneha", gender: "f", code: "DGX-004", hue: 260, rate: 800, skills: ["Podcast clips", "Captions"], auto: { on: false, every: 4 }, joined: t - 40 * D },
+    { id: "e5", role: "editor", name: "Vikram", gender: "m", code: "DGX-005", hue: 50, rate: 1000, skills: ["Ads", "Hooks"], auto: { on: false, every: 3 }, joined: t - 20 * D },
     { id: "c1", role: "client", name: "Northwind Realty", clientId: "cl1", hue: 25 },
     { id: "c2", role: "client", name: "Lumen Finance", clientId: "cl2", hue: 210 },
     { id: "c3", role: "client", name: "Brightside Coaching", clientId: "cl3", hue: 140 },
@@ -132,11 +132,13 @@ export const store = {
   resolve(videoId, cid, val = true) { const v = this.video(videoId); const c = v.comments.find((x) => x.id === cid); if (c) { c.resolved = val; if (val && c.tag === "changes") c.tag = "fixed"; } persist(); },
 
   // clients
-  addClient({ name, niche, plan }) {
-    const id = uid("cl"); db.clients.push({ id, name, niche, plan, editors: [], since: now() });
-    db.users.push({ id: uid("c"), role: "client", name, clientId: id, hue: Math.floor(Math.random() * 360) });
+  addClient({ name, niche, plan, email, pending, gender }) {
+    const id = uid("cl"); db.clients.push({ id, name, niche, plan, email, editors: [], since: now(), pending: !!pending });
+    db.users.push({ id: uid("c"), role: "client", name, clientId: id, hue: Math.floor(Math.random() * 360), pending: !!pending, gender: gender || "" });
     persist(); return id;
   },
+  approveClient(id) { const c = this.client(id); c.pending = false; c.since = now(); db.users.filter((u) => u.clientId === id).forEach((u) => (u.pending = false)); persist(); },
+  declineClient(id) { db.clients = db.clients.filter((c) => c.id !== id); db.users = db.users.filter((u) => u.clientId !== id); persist(); },
   toggleTeam(clientId, editorId) {
     const c = this.client(clientId); const i = c.editors.indexOf(editorId);
     if (i >= 0) c.editors.splice(i, 1); else c.editors.push(editorId); persist();
@@ -178,7 +180,7 @@ export const store = {
     let ed = null;
     if (status === "approved") {
       const n = db.seq.editor++;
-      ed = { id: uid("e"), role: "editor", name: a.name.split(" ")[0], code: "DGX-" + String(n).padStart(3, "0"), hue: Math.floor(Math.random() * 360), rate: parseInt(String(a.rate).replace(/[^0-9]/g, "")) || 0, skills: a.skills.split(",").map((s) => s.trim()).filter(Boolean), auto: { on: false, every: 3 }, joined: now() };
+      ed = { id: uid("e"), role: "editor", name: a.name.split(" ")[0], gender: a.gender || "", code: "DGX-" + String(n).padStart(3, "0"), hue: Math.floor(Math.random() * 360), rate: parseInt(String(a.rate).replace(/[^0-9]/g, "")) || 0, skills: a.skills.split(",").map((s) => s.trim()).filter(Boolean), auto: { on: false, every: 3 }, joined: now() };
       db.users.push(ed); a.editorId = ed.id;
     }
     persist(); return ed;
