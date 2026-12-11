@@ -133,12 +133,15 @@ export const store = {
   resolve(videoId, cid, val = true) { const v = this.video(videoId); const c = v.comments.find((x) => x.id === cid); if (c) { c.resolved = val; if (val && c.tag === "changes") c.tag = "fixed"; } persist(); },
 
   // clients
-  addClient({ name, niche, plan, email, pending, gender, social, proof }) {
-    const id = uid("cl"); db.clients.push({ id, name, niche, plan, email, social, proof, editors: [], since: now(), pending: !!pending });
+  addClient({ name, niche, plan, email, pending, gender, social, proof, whatsapp }) {
+    const id = uid("cl"); db.clients.push({ id, name, niche, plan, email, social, proof, whatsapp, editors: [], since: now(), pending: !!pending });
     db.users.push({ id: uid("c"), role: "client", name, clientId: id, hue: Math.floor(Math.random() * 360), pending: !!pending, gender: gender || "" });
     persist(); return id;
   },
   approveClient(id) { const c = this.client(id); c.pending = false; c.since = now(); db.users.filter((u) => u.clientId === id).forEach((u) => (u.pending = false)); persist(); },
+  approveUser(id) { const u = this.user(id); if (u) { u.pending = false; u.status = "active"; if (u.clientId) this.approveClient(u.clientId); } persist(); },
+  declineUser(id) { const u = this.user(id); if (u) u.status = "declined"; persist(); },
+  addAdmin() {}, removeAdmin() {},
   declineClient(id) { db.clients = db.clients.filter((c) => c.id !== id); db.users = db.users.filter((u) => u.clientId !== id); persist(); },
   toggleTeam(clientId, editorId) {
     const c = this.client(clientId); const i = c.editors.indexOf(editorId);

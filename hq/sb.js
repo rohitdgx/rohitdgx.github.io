@@ -18,6 +18,7 @@ function hueOf(s) { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCo
 
 async function refresh() {
   const q = (t, o) => sb.from(t).select("*").order(o || "id");
+  const AE = await sb.from("admin_emails").select("email").order("at");
   const [P, C, CE, V, VE, CM, U, A, J, AP, PO] = await Promise.all([
     q("profiles", "created_at"), q("clients", "since"), sb.from("client_editors").select("*"), q("videos", "created"), q("versions", "at"), q("comments", "at"),
     q("updates", "at"), q("alarms", "at"), q("jobs", "at"), q("applications", "at"), q("payouts", "at"),
@@ -27,12 +28,12 @@ async function refresh() {
   const profiles = P.data || [];
   const users = profiles.map((p) => ({
     id: p.id, role: p.role, name: p.name || (p.email || "").split("@")[0], email: p.email, code: p.code, clientId: p.client_id, gender: p.gender,
-    rate: p.rate || 0, skills: p.skills || [], auto: { on: !!p.auto_on, every: p.auto_every || 3 }, lastAuto: ms(p.last_auto), pending: p.status !== "active", status: p.status, hue: hueOf(p.id), joined: ms(p.created_at), portfolio: p.portfolio,
+    rate: p.rate || 0, skills: p.skills || [], auto: { on: !!p.auto_on, every: p.auto_every || 3 }, lastAuto: ms(p.last_auto), pending: p.status !== "active", status: p.status, hue: hueOf(p.id), joined: ms(p.created_at), portfolio: p.portfolio, social: p.social, proof: p.proof, whatsapp: p.whatsapp,
   }));
   const ce = CE.data || [];
   const clients = (C.data || []).map((c) => {
     const cu = profiles.find((p) => p.client_id === c.id && p.role === "client");
-    return { id: c.id, name: c.name, niche: c.niche, plan: c.plan, email: c.email, social: c.social || cu?.social, proof: c.proof || cu?.proof, since: ms(c.since), editors: ce.filter((x) => x.client_id === c.id).map((x) => x.editor_id), pending: cu ? cu.status !== "active" : false };
+    return { id: c.id, name: c.name, niche: c.niche, plan: c.plan, email: c.email, social: c.social || cu?.social, proof: c.proof || cu?.proof, whatsapp: c.whatsapp || cu?.whatsapp, since: ms(c.since), editors: ce.filter((x) => x.client_id === c.id).map((x) => x.editor_id), pending: cu ? cu.status !== "active" : false };
   });
   const vers = VE.data || [], cms = CM.data || [];
   const videos = (V.data || []).map((v) => ({
@@ -43,11 +44,11 @@ async function refresh() {
     history: [],
   })).sort((a, b) => b.created - a.created);
   db = {
-    users, clients, videos,
+    users, clients, videos, adminEmails: (AE.data || []).map((r) => r.email),
     updates: (U.data || []).map((u) => ({ id: u.id, editorId: u.editor_id, videoId: u.video_id, text: u.text, at: ms(u.at), kind: u.kind })).sort((a, b) => b.at - a.at),
     alarms: (A.data || []).map((a) => ({ id: a.id, editorId: a.editor_id, by: a.by, at: ms(a.at), status: a.status, reply: a.reply, answeredAt: ms(a.answered_at) })).sort((a, b) => b.at - a.at),
     jobs: (J.data || []).map((j) => ({ id: j.id, title: j.title, type: j.type, pay: j.pay, about: j.about, open: j.open, at: ms(j.at) })).sort((a, b) => b.at - a.at),
-    applications: (AP.data || []).map((a) => ({ id: a.id, jobId: a.job_id, name: a.name, email: a.email, portfolio: a.portfolio, social: a.social, skills: a.skills, rate: a.rate, status: a.status, at: ms(a.at), editorId: (profiles.find((p) => p.email && p.email.toLowerCase() === a.email.toLowerCase()) || {}).id })).sort((a, b) => b.at - a.at),
+    applications: (AP.data || []).map((a) => ({ id: a.id, jobId: a.job_id, name: a.name, email: a.email, portfolio: a.portfolio, social: a.social, whatsapp: a.whatsapp, skills: a.skills, rate: a.rate, status: a.status, at: ms(a.at), editorId: (profiles.find((p) => p.email && p.email.toLowerCase() === a.email.toLowerCase()) || {}).id })).sort((a, b) => b.at - a.at),
     payouts: (PO.data || []).map((p) => ({ id: p.id, editorId: p.editor_id, videoId: p.video_id, amount: p.amount, status: p.status, at: ms(p.at) })).sort((a, b) => b.at - a.at),
   };
   emit();
@@ -126,6 +127,20 @@ export const store = {
   async approveClient(clientId) { const u = db.users.find((x) => x.clientId === clientId && x.role === "client"); if (u) await sb.rpc("approve_profile", { pid: u.id }); return refresh(); },
   async declineClient(clientId) { const u = db.users.find((x) => x.clientId === clientId && x.role === "client"); if (u) await sb.from("profiles").update({ status: "declined" }).eq("id", u.id); return refresh(); },
 
+  /* approvals + admins */
+  async approveUser(id) {
+    const u = this.user(id); const { data: code, error } = await sb.rpc("approve_profile", { pid: id });
+    if (error) { window.dispatchEvent(new CustomEvent("hq-error", { detail: error.message })); return refresh(); }
+    if (u?.role === "editor" && u.email) await sb.from("applications").update({ status: "approved" }).ilike("email", u.email).in("status", ["new", "trial"]);
+    await refresh(); return code || this.user(id)?.code;
+  },
+  async declineUser(id) {
+    const u = this.user(id); await run(sb.from("profiles").update({ status: "declined" }).eq("id", id), "declineUser");
+    if (u?.role === "editor" && u.email) await run(sb.from("applications").update({ status: "rejected" }).ilike("email", u.email).in("status", ["new", "trial"]), "declineApp");
+  },
+  addAdmin(e) { return run(sb.rpc("add_admin", { e }), "addAdmin"); },
+  removeAdmin(e) { return run(sb.rpc("remove_admin", { e }), "removeAdmin"); },
+
   /* alarms + updates */
   ring(editorId, by) { if (db.alarms.some((a) => a.editorId === editorId && a.status === "ringing")) return; return run(sb.from("alarms").insert({ editor_id: editorId, by }), "ring"); },
   async answer(alarmId, reply, videoId) {
@@ -149,7 +164,7 @@ export const store = {
   /* hiring */
   addJob(j) { return run(sb.from("jobs").insert({ title: j.title, type: j.type, pay: j.pay, about: j.about }), "addJob"); },
   toggleJob(id) { const j = db.jobs.find((x) => x.id === id); return run(sb.from("jobs").update({ open: !j.open }).eq("id", id), "toggleJob"); },
-  apply(a) { return run(sb.from("applications").insert({ job_id: a.jobId, name: a.name, email: a.email, portfolio: a.portfolio, social: a.social || "", skills: a.skills, rate: a.rate }), "apply"); },
+  apply(a) { return run(sb.from("applications").insert({ job_id: a.jobId, name: a.name, email: a.email, portfolio: a.portfolio, social: a.social || "", whatsapp: a.whatsapp || "", skills: a.skills, rate: a.rate }), "apply"); },
   async setApp(id, status) {
     const a = db.applications.find((x) => x.id === id);
     await sb.from("applications").update({ status }).eq("id", id);

@@ -1,5 +1,5 @@
-import { store, STAGES, H, D, now, DEMO } from "./data.js?v=10";
-import { renderReview } from "./review.js?v=10";
+import { store, STAGES, H, D, now, DEMO } from "./data.js?v=11";
+import { renderReview } from "./review.js?v=11";
 
 /* ---------- tiny helpers ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -98,7 +98,7 @@ function bindTilt(root) {
 /* ---------- routes ---------- */
 const NAV = {
   admin: [
-    ["overview", "Overview", "grid"], ["progress", "Progress", "feed"], ["clients", "Clients", "brief"], ["editors", "Editors", "users"], ["qc", "Review queue", "film"], ["feed", "Live feed", "bell"],
+    ["overview", "Overview", "grid"], ["approvals", "Approvals", "check"], ["progress", "Progress", "feed"], ["clients", "Clients", "brief"], ["editors", "Editors", "users"], ["qc", "Review queue", "film"], ["feed", "Live feed", "bell"],
     ["g", "Grow"], ["hiring", "Hiring", "hire"], ["leaderboard", "Leaderboard", "trophy"], ["loops", "Revision loops", "loop"], ["payouts", "Payouts", "wallet"],
   ],
   editor: [["desk", "My desk", "desk"], ["progress", "Progress", "feed"], ["pool", "Open videos", "film"], ["myupdates", "My updates", "bell"]],
@@ -108,7 +108,7 @@ const HOME = { admin: "overview", editor: "desk", client: "projects" };
 
 function counts(u) {
   const db = store.db;
-  if (u.role === "admin") return { clients: db.clients.filter((c) => c.pending).length || "", qc: SV().filter((v) => v.stage === "qc").length, feed: db.alarms.filter((a) => a.status === "ringing").length || "", hiring: db.applications.filter((a) => a.status === "new").length || "" };
+  if (u.role === "admin") return { approvals: db.users.filter((x) => x.role !== "admin" && x.status === "pending").length || "", clients: db.clients.filter((c) => c.pending).length || "", qc: SV().filter((v) => v.stage === "qc").length, feed: db.alarms.filter((a) => a.status === "ringing").length || "", hiring: db.applications.filter((a) => a.status === "new").length || "" };
   if (u.role === "editor") { const mine = db.clients.filter((c) => c.editors.includes(u.id)).map((c) => c.id); return { desk: db.videos.filter((v) => v.editorId === u.id && v.stage !== "delivered").length, pool: db.videos.filter((v) => v.stage === "pool" && mine.includes(v.clientId)).length }; }
   return { projects: db.videos.filter((v) => v.clientId === u.clientId && v.stage !== "delivered").length };
 }
@@ -166,7 +166,7 @@ function canSee(u, v) {
 }
 
 function pendingPage(u) {
-  return `<div class="public"><div class="wrap" style="max-width:560px;padding-top:90px;text-align:center"><img src="logo.png" alt="DGX" style="height:24px;width:auto"><div class="card pad" style="margin-top:34px;text-align:left"><h1>Thanks, ${esc(u.name)}</h1><p class="lede">Your account is waiting for approval. DGX only works with a few clients at a time, so Rohit or Jashan check every new account first. You'll get an email when you're in. Until then nothing in DGX HQ is visible to you.</p><div class="row" style="margin-top:20px"><button class="btn sec" data-act="signout">Sign out</button></div></div></div></div>`;
+  return `<div class="public"><div class="wrap" style="max-width:560px;padding-top:90px;text-align:center"><img src="logo.png" alt="DGX" style="height:24px;width:auto"><div class="card pad" style="margin-top:34px;text-align:left"><h1>Thanks, ${esc(u.name)}</h1><p class="lede">Your account is waiting for approval. DGX only works with a few clients at a time, so Rohit or Jashan check every new account first. We'll message you on WhatsApp when you're in. Until then nothing in DGX HQ is visible to you.</p><div class="row" style="margin-top:20px"><button class="btn sec" data-act="signout">Sign out</button></div></div></div></div>`;
 }
 
 /* ---------- login ---------- */
@@ -178,7 +178,7 @@ function loginLive() {
   <div class="row" style="margin-top:30px;gap:10px"><a class="btn sec" href="#/apply">Join as an editor</a><button class="btn ghost" data-act="client-signup">Sign up as a client</button></div>
   <p class="dim" style="margin-top:18px;font-size:12.5px">Just looking? <a href="?demo#/login" style="color:var(--ember-2)">Open the demo</a> with sample data.</p></section>
   <section class="rside"><div class="monolith card tilt pad" data-k="6"><div class="lift"><h2>Sign in</h2><p class="muted" style="margin:6px 0 18px;font-size:13px">Use the email you signed up with. New accounts need approval from DGX before they can see anything.</p>
-  <form id="lf" class="stack" novalidate><div class="field"><label for="le">Email</label><input id="le" class="inp" type="email" autocomplete="email"></div><div class="field"><label for="lp">Password</label><input id="lp" class="inp" type="password" autocomplete="current-password"></div><div class="err" id="lerr"></div><button class="btn pri" style="height:42px" type="submit">Sign in</button></form></div></div></section></div>`;
+  <form id="lf" class="stack" novalidate><div class="field"><label for="le">Email</label><input id="le" class="inp" type="email" autocomplete="email"></div><div class="field"><label for="lp">Password</label><input id="lp" class="inp" type="password" autocomplete="current-password"></div><div class="err" id="lerr"></div><button class="btn pri" style="height:42px" type="submit">Sign in</button></form><p class="dim" style="margin-top:14px;font-size:12.5px">DGX team member? <a href="#" data-act="team-signup" style="color:var(--ember-2)">Create your team account</a></p></div></div></section></div>`;
 }
 function bindLogin() {
   const f = $("#lf"); if (!f) return;
@@ -187,6 +187,15 @@ function bindLogin() {
     const b = f.querySelector("button"); b.disabled = true; b.textContent = "Signing in…";
     try { await store.signIn(em, pw); unlockAudio(); const u = me(); location.hash = "#/" + (u && !u.pending ? HOME[u.role] : "pending"); render(); } catch (err) { $("#lerr").textContent = /confirm/i.test(err.message) ? "Confirm your email first, then sign in." : "Wrong email or password."; b.disabled = false; b.textContent = "Sign in"; } };
 }
+on("team-signup", () => {
+  modal("Create your team account", `<p class="muted" style="font-size:13px;margin-bottom:14px">Only for DGX admins. Use the Gmail that Rohit added to the admin list. Anyone else stays waiting for approval.</p><div class="field"><label for="tn">Your name</label><input id="tn" class="inp"></div><div class="field"><label for="te">Email</label><input id="te" class="inp" type="email"></div><div class="field"><label for="tw">WhatsApp number</label><input id="tw" class="inp" type="tel" placeholder="With country code"></div><div class="field"><label for="tp">Password</label><input id="tp" class="inp" type="password" placeholder="At least 8 characters"></div><div class="err" id="terr"></div>`,
+    `<button class="btn ghost" data-close>Cancel</button><button class="btn pri" id="tgo">Create account</button>`, (s, close) => {
+      s.querySelectorAll("input").forEach((i) => (i.oninput = () => ($("#terr", s).textContent = "")));
+      $("#tgo", s).onclick = async () => { const name = $("#tn", s).value.trim(), email = $("#te", s).value.trim().toLowerCase(), whatsapp = $("#tw", s).value.trim(), pw = $("#tp", s).value;
+        if (!name) { $("#terr", s).textContent = "Enter your name."; return; } if (!/^\S+@\S+\.\S+$/.test(email)) { $("#terr", s).textContent = "Enter a valid email."; return; } if (pw.length < 8) { $("#terr", s).textContent = "Use a password of at least 8 characters."; return; }
+        $("#tgo", s).disabled = true; try { const r = await store.signUp({ email, password: pw, role: "team", name, whatsapp }); close(); if (r.needsConfirm) { toast("Check your email to confirm, then sign in."); return; } unlockAudio(); const u = me(); location.hash = "#/" + (u && !u.pending ? HOME[u.role] : "pending"); render(); } catch (err) { $("#terr", s).textContent = /already/i.test(err.message) ? "This email already has an account. Sign in instead." : err.message; $("#tgo", s).disabled = false; } };
+    });
+});
 function loginPage() {
   if (store.mode === "live") return loginLive();
   const db = store.db;
@@ -276,6 +285,41 @@ function overview(u) {
 }
 on("ring-all", () => { const ids = [...new Set(SV().filter((v) => v.stage === "editing" && v.editorId).map((v) => v.editorId))]; ids.forEach((id) => store.ring(id, me().id)); toast(`Ringing ${ids.length} editors. Their replies land in the live feed.`); });
 on("ring", (el) => { store.ring(el.dataset.id, me().id); toast("Ringing " + store.user(el.dataset.id).name + ". It keeps ringing until they reply."); });
+
+/* ---------- ADMIN: approvals ---------- */
+const okWa = (w) => { const d = String(w || "").replace(/\D/g, ""); return d.length >= 10 && d.length <= 15; };
+const href = (x) => esc(/^https?:/.test(x) ? x : "https://" + x);
+const lnk = (x, label) => x ? (/\./.test(x) ? `<a href="${href(x)}" target="_blank" rel="noopener" style="color:var(--ember-2)">${label || esc(x)}</a>` : esc(x)) : `<span class="late">not given</span>`;
+const waLink = (w) => w ? `<a href="https://wa.me/${String(w).replace(/\D/g, "")}" target="_blank" rel="noopener" style="color:var(--ember-2)">${esc(w)}</a>` : `<span class="late">no WhatsApp</span>`;
+let apTab = "waiting";
+function approvalsView() {
+  const db = store.db; const people = db.users.filter((x) => x.role !== "admin");
+  const appOf = (u) => db.applications.find((a) => a.email && u.email && a.email.toLowerCase() === u.email.toLowerCase());
+  const row = (u) => {
+    const c = u.role === "client" ? store.client(u.clientId) : null; const a = u.role === "editor" ? appOf(u) : null;
+    const wa = u.whatsapp || c?.whatsapp || a?.whatsapp;
+    const title = u.role === "client" ? `${esc(c?.name || u.name)} <span class="dim" style="font-weight:400">${esc(u.name)}</span>` : esc(u.name);
+    const links = u.role === "client"
+      ? `Social: ${lnk(u.social || c?.social, "Open")} · Proof: ${lnk(u.proof || c?.proof)}`
+      : `Portfolio: ${lnk(u.portfolio || a?.portfolio, "Open")} · Social: ${lnk(u.social || a?.social, "Open")}${a ? ` · ${esc(a.skills)} · ${esc(a.rate)}` : ""}`;
+    const btns = u.status === "pending" ? `<button class="btn ok sm" data-act="u-approve" data-id="${u.id}">${ic("check")} Approve</button><button class="btn ghost sm" data-act="u-decline" data-id="${u.id}">Decline</button>`
+      : u.status === "active" ? `<span class="pill" style="--c:var(--s-delivered)">Approved${u.code ? " · " + esc(u.code) : ""}</span>` : `<span class="tag">Declined</span><button class="btn ghost sm" data-act="u-approve" data-id="${u.id}">Approve anyway</button>`;
+    return `<div class="li"><span class="av" style="--h:${u.hue || 30}">${esc((c?.name || u.name || "?")[0])}</span><div class="grow"><div class="t">${title} <span class="tag" style="margin-left:6px">${u.role === "client" ? "Client" : "Editor"}</span></div><div class="s">${esc(u.email || "")} · WhatsApp ${waLink(wa)} · signed up ${ago(u.joined)}</div><div class="s" style="margin-top:3px">${links}</div></div>${btns}</div>`;
+  };
+  const by = { waiting: people.filter((u) => u.status === "pending"), approved: people.filter((u) => u.status === "active"), declined: people.filter((u) => u.status === "declined") };
+  const list = by[apTab].sort((x, y) => (y.joined || 0) - (x.joined || 0));
+  const tabs = `<div class="tabs" role="tablist">${[["waiting", "Waiting"], ["approved", "Approved"], ["declined", "Declined"]].map(([k, l]) => `<button class="${apTab === k ? "on" : ""}" data-act="aptab" data-t="${k}">${l}<span class="n">${by[k].length}</span></button>`).join("")}</div>`;
+  const group = (role, label) => { const g = list.filter((u) => u.role === role); return g.length ? `<div class="pad" style="padding-bottom:4px"><h2>${label} <span class="dim mono">${g.length}</span></h2></div><div class="list">${g.map(row).join("")}</div>` : ""; };
+  const body = list.length ? group("editor", "Editors") + group("client", "Clients") : `<div class="empty"><b>${apTab === "waiting" ? "Nobody waiting" : "Nobody here yet"}</b>${apTab === "waiting" ? "New editor and client sign-ups show up here." : ""}</div>`;
+  const admins = (db.adminEmails || []).map((e) => `<div class="li"><span class="av">${esc(e[0].toUpperCase())}</span><div class="grow"><div class="t">${esc(e)}</div><div class="s">${db.users.some((u) => u.role === "admin" && (u.email || "").toLowerCase() === e) ? "Signed in before" : "Not signed up yet. Admin access starts when they sign up with this email."}</div></div>${e === "editorvideo252@gmail.com" ? `<span class="tag">Owner</span>` : `<button class="btn ghost sm" data-act="adm-remove" data-e="${esc(e)}">Remove</button>`}</div>`).join("");
+  return [`<div class="head"><div><h1>Approvals</h1><p class="lede">Everyone who signed up. Check their links and WhatsApp, then approve or decline. Nobody can use DGX HQ until an admin approves them.</p></div></div><div style="margin-bottom:14px">${tabs}</div><div class="card">${body}</div>
+  <div class="card" style="margin-top:22px"><div class="pad" style="padding-bottom:6px"><h2>Admin access</h2><p class="muted" style="font-size:12.5px;margin-top:4px">These emails get full admin access, including approvals. Add a Gmail and that person becomes an admin when they sign up with it.</p></div><div class="list">${admins || `<div class="empty">Admin list loads in the live app.</div>`}</div><div class="pad row" style="gap:8px"><input id="admNew" class="inp" type="email" placeholder="name@gmail.com" style="max-width:320px"><button class="btn sec" data-act="adm-add">${ic("plus")} Add admin</button></div></div>`, "<b>Approvals</b>"];
+}
+on("aptab", (el) => { apTab = el.dataset.t; render(); });
+on("u-approve", async (el) => { const u = store.user(el.dataset.id); const r = await store.approveUser(u.id); toast(`${u.name} approved${r ? " as " + r : ""}. Message them on WhatsApp to say they're in.`); });
+on("u-decline", async (el) => { const u = store.user(el.dataset.id); await store.declineUser(u.id); toast(`${u.name} declined.`); });
+on("adm-add", async () => { const e = ($("#admNew")?.value || "").trim().toLowerCase(); if (!/^\S+@\S+\.\S+$/.test(e)) { toast("Enter a valid email."); return; } await store.addAdmin(e); toast(e + " is now an admin."); });
+on("adm-remove", async (el) => { if (!confirm("Remove admin access for " + el.dataset.e + "?")) return; await store.removeAdmin(el.dataset.e); toast("Admin access removed."); });
 
 /* ---------- ADMIN: clients ---------- */
 function clientsView() {
@@ -524,15 +568,15 @@ function applyPage() {
   const jobs = store.db.jobs.filter((j) => j.open);
   return `<div class="public"><div class="wrap"><div class="row between"><img src="logo.png" alt="DGX" style="height:22px;width:auto"><a href="#/login" class="btn ghost sm">Team sign in</a></div>
   <h1 style="margin-top:60px;font-size:clamp(34px,5vw,58px)">Edit with DGX.</h1><p class="lede" style="font-size:16px">We work with founders, creators and brands worldwide. We only take premium editors, and every editor starts with a paid trial.</p>
-  <div class="grid g2" style="margin-top:34px">${jobs.map((j) => `<div class="card job tilt" data-k="5"><div class="lift"><div class="row between"><span class="tag">${esc(j.type)}</span><span class="mono" style="color:var(--ember-2)">${esc(j.pay)}</span></div><h3 style="margin-top:14px">${esc(j.title)}</h3><p class="muted" style="margin-top:6px;font-size:13px">${esc(j.about)}</p><button class="btn pri" style="margin-top:16px" data-act="apply" data-id="${j.id}">Apply</button></div></div>`).join("") || `<div class="card empty"><b>No open roles right now</b>Check back soon.</div>`}</div></div></div>`;
+  <div class="grid g2" style="margin-top:34px"><div class="card job tilt" data-k="5"><div class="lift"><div class="row between"><span class="tag">Open to all</span></div><h3 style="margin-top:14px">Apply as an editor</h3><p class="muted" style="margin-top:6px;font-size:13px">Short-form, long-form, ads or motion. Send your best work and we'll get back to you on WhatsApp.</p><button class="btn pri" style="margin-top:16px" data-act="apply" data-id="">Apply</button></div></div>${jobs.map((j) => `<div class="card job tilt" data-k="5"><div class="lift"><div class="row between"><span class="tag">${esc(j.type)}</span><span class="mono" style="color:var(--ember-2)">${esc(j.pay)}</span></div><h3 style="margin-top:14px">${esc(j.title)}</h3><p class="muted" style="margin-top:6px;font-size:13px">${esc(j.about)}</p><button class="btn pri" style="margin-top:16px" data-act="apply" data-id="${j.id}">Apply</button></div></div>`).join("") }</div></div></div>`;
 }
 on("apply", (el) => {
-  const j = store.db.jobs.find((x) => x.id === el.dataset.id);
-  modal("Apply: " + j.title, `<div class="grid g2"><div class="field"><label for="an">Name</label><input id="an" class="inp"></div><div class="field"><label for="ae">Email</label><input id="ae" class="inp" type="email"></div></div><div class="field"><label for="ap">Portfolio link</label><input id="ap" class="inp" placeholder="Drive folder, Behance or YouTube with your best edits"></div><div class="field"><label for="aso">Instagram or other social link</label><input id="aso" class="inp" placeholder="e.g. instagram.com/yourname"></div><div class="field"><label for="as">Skills and software</label><input id="as" class="inp" placeholder="e.g. Captions, Premiere, After Effects"></div><div class="field"><label for="ar">Your rate</label><input id="ar" class="inp" placeholder="e.g. ₹900 per reel"></div>${store.mode === "live" ? `<div class="field"><label for="apw">Create a password</label><input id="apw" class="inp" type="password" placeholder="At least 8 characters"></div>` : ""}<div class="err" id="aerr"></div>`,
+  const j = store.db.jobs.find((x) => x.id === el.dataset.id) || { id: null, title: "Editor at DGX" };
+  modal("Apply: " + j.title, `<div class="grid g2"><div class="field"><label for="an">Name</label><input id="an" class="inp"></div><div class="field"><label for="ae">Email</label><input id="ae" class="inp" type="email"></div></div><div class="field"><label for="awa">WhatsApp number</label><input id="awa" class="inp" type="tel" placeholder="With country code, e.g. +91 98765 43210"></div><div class="field"><label for="ap">Portfolio link</label><input id="ap" class="inp" placeholder="Drive folder, Behance or YouTube with your best edits"></div><div class="field"><label for="aso">Instagram or other social link</label><input id="aso" class="inp" placeholder="e.g. instagram.com/yourname"></div><div class="field"><label for="as">Skills and software</label><input id="as" class="inp" placeholder="e.g. Captions, Premiere, After Effects"></div><div class="field"><label for="ar">Your rate</label><input id="ar" class="inp" placeholder="e.g. ₹900 per reel"></div>${store.mode === "live" ? `<div class="field"><label for="apw">Create a password</label><input id="apw" class="inp" type="password" placeholder="At least 8 characters"></div>` : ""}<div class="err" id="aerr"></div>`,
     `<button class="btn ghost" data-close>Cancel</button><button class="btn pri" id="ago">Send application</button>`, (s, close) => {
       s.querySelectorAll("input").forEach((i) => (i.oninput = () => ($("#aerr", s).textContent = "")));
-      $("#ago", s).onclick = async () => { const name = $("#an", s).value.trim(), email = $("#ae", s).value.trim(), portfolio = $("#ap", s).value.trim(); const social = $("#aso", s).value.trim(); if (!name || !portfolio) { $("#aerr", s).textContent = "Name and portfolio link are needed."; return; } if (social.length < 6) { $("#aerr", s).textContent = "Add your Instagram or social link. We check every editor before approving."; return; } if (!/^\S+@\S+\.\S+$/.test(email)) { $("#aerr", s).textContent = "Enter a valid email."; return; } if (store.mode === "live") { const pw = $("#apw", s).value; if (pw.length < 8) { $("#aerr", s).textContent = "Use a password of at least 8 characters."; return; } $("#ago", s).disabled = true; try { await store.signUp({ email, password: pw, role: "editor", name, portfolio, social }); } catch (err) { if (!/already/i.test(err.message)) { $("#aerr", s).textContent = err.message; $("#ago", s).disabled = false; return; } } }
-      store.apply({ jobId: j.id, name, email, portfolio, social, skills: $("#as", s).value.trim() || "Not given", rate: $("#ar", s).value.trim() || "Not given" }); close(); welcome(name, "Application sent", "We review every application. If it's a fit, you'll get a paid trial edit and then your DGX ID."); };
+      $("#ago", s).onclick = async () => { const name = $("#an", s).value.trim(), email = $("#ae", s).value.trim(), portfolio = $("#ap", s).value.trim(); const social = $("#aso", s).value.trim(), whatsapp = $("#awa", s).value.trim(); if (!name || !portfolio) { $("#aerr", s).textContent = "Name and portfolio link are needed."; return; } if (social.length < 6) { $("#aerr", s).textContent = "Add your Instagram or social link. We check every editor before approving."; return; } if (!/^\S+@\S+\.\S+$/.test(email)) { $("#aerr", s).textContent = "Enter a valid email."; return; } if (!okWa(whatsapp)) { $("#aerr", s).textContent = "Enter your WhatsApp number with country code."; return; } if (store.mode === "live") { const pw = $("#apw", s).value; if (pw.length < 8) { $("#aerr", s).textContent = "Use a password of at least 8 characters."; return; } $("#ago", s).disabled = true; try { await store.signUp({ email, password: pw, role: "editor", name, portfolio, social, whatsapp }); } catch (err) { if (!/already/i.test(err.message)) { $("#aerr", s).textContent = err.message; $("#ago", s).disabled = false; return; } } }
+      store.apply({ jobId: j.id, name, email, portfolio, social, whatsapp, skills: $("#as", s).value.trim() || "Not given", rate: $("#ar", s).value.trim() || "Not given" }); close(); welcome(name, "Application sent", "We review every application. If it's a fit, you'll get a paid trial edit and then your DGX ID."); };
     });
 });
 
@@ -566,14 +610,14 @@ function maybeWelcome(u) {
 }
 on("client-signup", () => {
   const live = store.mode === "live";
-  modal("Sign up as a client", `<div class="field"><label for="sb1">Business name</label><input id="sb1" class="inp" placeholder="e.g. Acme Realty"></div><div class="field"><label for="sb2">What do you make?</label><input id="sb2" class="inp" placeholder="e.g. Real estate reels"></div>${live ? `<div class="field"><label for="sb5">Your name</label><input id="sb5" class="inp"></div>` : ""}<div class="field"><label for="sb7">Instagram, YouTube or LinkedIn link</label><input id="sb7" class="inp" placeholder="e.g. instagram.com/yourbrand"></div><div class="field"><label for="sb8">Proof of your business</label><input id="sb8" class="inp" placeholder="Website, Google Business page or GST number"><span class="dim" style="font-size:12px">We check every client before approving, to keep DGX free of scams.</span></div><div class="field"><label for="sb3">Email</label><input id="sb3" class="inp" type="email"></div>${live ? `<div class="field"><label for="sb6">Password</label><input id="sb6" class="inp" type="password" placeholder="At least 8 characters"></div>` : ""}<div class="err" id="sbe"></div>`,
+  modal("Sign up as a client", `<div class="field"><label for="sb1">Business name</label><input id="sb1" class="inp" placeholder="e.g. Acme Realty"></div><div class="field"><label for="sb2">What do you make?</label><input id="sb2" class="inp" placeholder="e.g. Real estate reels"></div>${live ? `<div class="field"><label for="sb5">Your name</label><input id="sb5" class="inp"></div>` : ""}<div class="field"><label for="sb7">Instagram, YouTube or LinkedIn link</label><input id="sb7" class="inp" placeholder="e.g. instagram.com/yourbrand"></div><div class="field"><label for="sb8">Proof of your business</label><input id="sb8" class="inp" placeholder="Website, Google Business page or GST number"><span class="dim" style="font-size:12px">We check every client before approving, to keep DGX free of scams.</span></div><div class="field"><label for="sb3">Email</label><input id="sb3" class="inp" type="email"></div><div class="field"><label for="sb9">WhatsApp number</label><input id="sb9" class="inp" type="tel" placeholder="With country code, e.g. +91 98765 43210"></div>${live ? `<div class="field"><label for="sb6">Password</label><input id="sb6" class="inp" type="password" placeholder="At least 8 characters"></div>` : ""}<div class="err" id="sbe"></div>`,
     `<button class="btn ghost" data-close>Cancel</button><button class="btn pri" id="sbg">Create account</button>`, (s, close) => {
       s.querySelectorAll("input").forEach((i) => (i.oninput = () => ($("#sbe", s).textContent = "")));
       $("#sbg", s).onclick = async () => { const n = $("#sb1", s).value.trim(), em = $("#sb3", s).value.trim(); if (!n) { $("#sbe", s).textContent = "Enter your business name."; return; } if (!/^\S+@\S+\.\S+$/.test(em)) { $("#sbe", s).textContent = "Enter a valid email."; return; }
-        const social = $("#sb7", s).value.trim(), proof = $("#sb8", s).value.trim(); if (social.length < 6) { $("#sbe", s).textContent = "Add your Instagram, YouTube or LinkedIn link."; return; } if (proof.length < 4) { $("#sbe", s).textContent = "Add proof of your business so we can approve you."; return; }
+        const social = $("#sb7", s).value.trim(), proof = $("#sb8", s).value.trim(), whatsapp = $("#sb9", s).value.trim(); if (!okWa(whatsapp)) { $("#sbe", s).textContent = "Enter your WhatsApp number with country code."; return; } if (social.length < 6) { $("#sbe", s).textContent = "Add your Instagram, YouTube or LinkedIn link."; return; } if (proof.length < 4) { $("#sbe", s).textContent = "Add proof of your business so we can approve you."; return; }
         if (live) { const pw = $("#sb6", s).value; if (pw.length < 8) { $("#sbe", s).textContent = "Use a password of at least 8 characters."; return; }
-          $("#sbg", s).disabled = true; try { const r = await store.signUp({ email: em, password: pw, role: "client", business: n, niche: $("#sb2", s).value.trim() || "General", name: $("#sb5", s).value.trim() || n, social, proof }); close(); if (r.needsConfirm) toast("Check your email to confirm, then sign in."); location.hash = "#/pending"; render(); } catch (err) { $("#sbe", s).textContent = err.message; $("#sbg", s).disabled = false; } return; }
-        const cid = await store.addClient({ name: n, niche: $("#sb2", s).value.trim() || "General", plan: "New client", email: em, pending: true, social, proof }); const cu = store.db.users.find((x) => x.clientId === cid); close(); signIn(cu.id); location.hash = "#/projects"; };
+          $("#sbg", s).disabled = true; try { const r = await store.signUp({ email: em, password: pw, role: "client", business: n, niche: $("#sb2", s).value.trim() || "General", name: $("#sb5", s).value.trim() || n, social, proof, whatsapp }); close(); if (r.needsConfirm) toast("Check your email to confirm, then sign in."); location.hash = "#/pending"; render(); } catch (err) { $("#sbe", s).textContent = err.message; $("#sbg", s).disabled = false; } return; }
+        const cid = await store.addClient({ name: n, niche: $("#sb2", s).value.trim() || "General", plan: "New client", email: em, pending: true, social, proof, whatsapp }); const cu = store.db.users.find((x) => x.clientId === cid); close(); signIn(cu.id); location.hash = "#/projects"; };
     });
 });
 
@@ -618,7 +662,7 @@ function checkAlarm(u) {
 }
 
 /* ---------- boot ---------- */
-const VIEWS = { progress: progressView, overview, clients: clientsView, client: clientView, editors: editorsView, qc: qcView, feed: feedView, hiring: hiringView, leaderboard: leaderboardView, loops: loopsView, payouts: payoutsView, desk: deskView, pool: poolView, myupdates: myUpdatesView, projects: projectsView };
+const VIEWS = { approvals: approvalsView, progress: progressView, overview, clients: clientsView, client: clientView, editors: editorsView, qc: qcView, feed: feedView, hiring: hiringView, leaderboard: leaderboardView, loops: loopsView, payouts: payoutsView, desk: deskView, pool: poolView, myupdates: myUpdatesView, projects: projectsView };
 window.addEventListener("hashchange", render);
 window.addEventListener("hq-error", (e) => toast("Couldn't save: " + e.detail));
 store.onChange(() => { const u = me(); if (document.querySelector(".scrim") || (location.hash.startsWith("#/review") && window.__rvRefresh)) { if (location.hash.startsWith("#/review") && window.__rvRefresh) window.__rvRefresh(); checkAlarm(u); return; } render(); });
