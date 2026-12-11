@@ -1,5 +1,9 @@
-import { store, STAGES, H, D, now, DEMO } from "./data.js?v=14";
-import { renderReview } from "./review.js?v=14";
+import { store, STAGES, H, D, now, DEMO } from "./data.js?v=15";
+import { renderReview } from "./review.js?v=15";
+
+// Always run the newest version: if index.html points to a newer app.js, reload once.
+(async () => { try { const mine = (import.meta.url.match(/v=(\d+)/) || [])[1]; const t = await (await fetch("./index.html?nc=" + Date.now(), { cache: "no-store" })).text(); const live = (t.match(/app\.js\?v=(\d+)/) || [])[1]; if (mine && live && mine !== live && sessionStorage.getItem("dgxhq.rl") !== live) { sessionStorage.setItem("dgxhq.rl", live); location.reload(); } } catch {} })();
+
 
 /* ---------- tiny helpers ---------- */
 const $ = (s, r = document) => r.querySelector(s);
