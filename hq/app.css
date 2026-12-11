@@ -456,3 +456,6 @@ a.btn,a.chip,a.vcard,a.li,.nav a{text-decoration:none}
 .pitch span{color:var(--muted);font-size:13px;line-height:1.5}
 @media (max-width:1000px){.pitch{grid-template-columns:1fr}}
 .login .left .lede{margin-top:18px}
+
+/* No page descriptions under titles inside the app */
+.head .lede{display:none}
