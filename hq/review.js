@@ -1,5 +1,5 @@
-import { store } from "./data.js?v=16";
-import { spill, av, ago, dueIn, ic, toast, modal, openUpload } from "./app.js?v=16";
+import { store } from "./data.js?v=17";
+import { spill, av, ago, dueIn, ic, toast, modal, openUpload } from "./app.js?v=17";
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = (t) => { if (t == null || isNaN(t)) return "0:00"; const m = Math.floor(t / 60), s = t - m * 60; return m + ":" + (s < 10 ? "0" : "") + s.toFixed(1); };

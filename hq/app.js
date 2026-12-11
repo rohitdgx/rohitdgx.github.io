@@ -1,5 +1,5 @@
-import { store, STAGES, H, D, now, DEMO } from "./data.js?v=16";
-import { renderReview } from "./review.js?v=16";
+import { store, STAGES, H, D, now, DEMO } from "./data.js?v=17";
+import { renderReview } from "./review.js?v=17";
 
 // Always run the newest version: if index.html points to a newer app.js, reload once.
 (async () => { try { const mine = (import.meta.url.match(/v=(\d+)/) || [])[1]; const t = await (await fetch("./index.html?nc=" + Date.now(), { cache: "no-store" })).text(); const live = (t.match(/app\.js\?v=(\d+)/) || [])[1]; if (mine && live && mine !== live && sessionStorage.getItem("dgxhq.rl") !== live) { sessionStorage.setItem("dgxhq.rl", live); location.reload(); } } catch {} })();
@@ -286,6 +286,15 @@ function feedList(limit = 8, filter) {
   ].sort((a, b) => b.at - a.at).slice(0, limit);
   return items.length ? `<div class="list feed">${items.map((i) => `<div class="li">${i.html}</div>`).join("")}</div>` : `<div class="empty"><b>Quiet for now</b>Editor replies show up here the moment they answer an alarm.</div>`;
 }
+function clientWork(VV) {
+  const sc = scope();
+  const cls = store.db.clients.filter((c) => !c.pending && (!sc || c.id === sc));
+  const rows = cls.map((c) => { const vs = VV.filter((v) => v.clientId === c.id); const cnt = {}; vs.forEach((v) => { const k = statusOf(v).key; cnt[k] = (cnt[k] || 0) + 1; }); return { c, vs, cnt, open: vs.filter((v) => v.stage !== "delivered").length }; })
+    .filter((x) => x.vs.length).sort((a, b) => b.open - a.open || b.vs.length - a.vs.length);
+  if (!rows.length) return `<div class="card"><div class="empty"><b>No client work yet</b>Add a video for a client and it shows here.</div></div>`;
+  const pts = (x) => PFILTERS.slice(1).filter(([k]) => x.cnt[k]).map(([k, l, col]) => `<li><i style="background:${col}"></i><span>${l}</span><b>${x.cnt[k]}</b></li>`).join("");
+  return `<div class="grid g3 cw">${rows.map((x) => `<a class="card pad cwc" href="#/client/${x.c.id}"><div class="row between"><h3>${esc(x.c.name)}</h3><span class="dim" style="font-size:12.5px">${x.vs.length} video${x.vs.length === 1 ? "" : "s"}</span></div><ul>${pts(x)}</ul></a>`).join("")}</div>`;
+}
 function overview(u) {
   const db = store.db; const VV = SV(); const n = (k) => VV.filter((v) => v.stage === k).length;
   const wk = VV.filter((v) => v.stage === "delivered" && now() - v.delivered < 7 * D).length;
@@ -295,8 +304,7 @@ function overview(u) {
   const hr = new Date().getHours(); const greet = hr < 12 ? "Good morning" : hr < 17 ? "Good afternoon" : "Good evening";
   const inner = `<div class="head"><div><h1>${greet}, ${esc(u.name)}</h1><p class="lede">${n("editing") === 1 ? "1 video" : n("editing") + " videos"} with editors, ${n("qc")} waiting on your review${late ? `, <span class="late">${late} running late</span>` : ""}.</p></div><div class="row"><a class="btn sec" href="#/qc">${ic("film")} Open review queue</a><button class="btn pri" data-act="new-video">${ic("plus")} New video</button></div></div>
   <div class="grid g4">${stat("With editors", n("editing"), n("pool") + " not started yet", "var(--s-editing)")}${stat("Sent for review", n("qc"), "Your check comes next", "var(--s-qc)")}${stat("With clients", n("client"), "Waiting on approval", "var(--s-client)")}${stat("Approved this week", wk, "Last 7 days", "var(--s-delivered)")}</div>
-  <div style="margin-top:22px"><div><div class="row between" style="margin-bottom:10px"><h2>Progress</h2><a href="#/progress" class="muted" style="font-size:12.5px">Open full view</a></div><div style="margin-bottom:10px">${progressChips(VV, "ofil")}</div>${progressTable(VV.filter((v) => v.stage !== "delivered").sort((a, b) => a.due - b.due), u, 6)}</div>
-  </div>
+  <div style="margin-top:22px"><div class="row between" style="margin-bottom:10px"><h2>Clients</h2><a href="#/clients" class="muted" style="font-size:12.5px">All clients</a></div>${clientWork(VV)}</div>
   <div class="split" style="margin-top:16px"><div class="card"><div class="pad row between" style="padding-bottom:10px"><h2>Editing right now</h2><button class="btn sec sm" data-act="ring-all">${ic("bell")} Ring everyone editing</button></div>
   <div class="list">${working.map((x) => `<div class="li">${av(x.e)}<div class="grow"><div class="t">${esc(x.e.name)} <span class="code">${esc(x.e.code)}</span></div><div class="s">${x.vids.map((v) => `${esc(v.code)} ${esc(v.title)}`).join(", ")}</div><div class="s dim">${x.last ? "Last update " + ago(x.last.at) : "No update yet"}</div></div>${x.ringing ? `<span class="ringing" style="min-width:96px">Ringing</span>` : `<button class="btn sec sm" data-act="ring" data-id="${x.e.id}">${ic("bell")} Ring</button>`}</div>`).join("") || `<div class="empty"><b>No one is editing</b>Assign videos from a client's board.</div>`}</div></div>
   <div class="card"><div class="pad row between" style="padding-bottom:6px"><h2>Live feed</h2><a href="#/feed" class="muted" style="font-size:12.5px">See all</a></div>${feedList(5)}</div></div>`;
