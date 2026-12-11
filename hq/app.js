@@ -1,5 +1,5 @@
-import { store, STAGES, H, D, now, DEMO } from "./data.js?v=17";
-import { renderReview } from "./review.js?v=17";
+import { store, STAGES, H, D, now, DEMO } from "./data.js?v=18";
+import { renderReview } from "./review.js?v=18";
 
 // Always run the newest version: if index.html points to a newer app.js, reload once.
 (async () => { try { const mine = (import.meta.url.match(/v=(\d+)/) || [])[1]; const t = await (await fetch("./index.html?nc=" + Date.now(), { cache: "no-store" })).text(); const live = (t.match(/app\.js\?v=(\d+)/) || [])[1]; if (mine && live && mine !== live && sessionStorage.getItem("dgxhq.rl") !== live) { sessionStorage.setItem("dgxhq.rl", live); location.reload(); } } catch {} })();
@@ -123,7 +123,7 @@ function shell(u, route, inner, crumb) {
   const sub = u.role === "admin" ? "Admin" : u.role === "editor" ? u.code : "Client";
   const ringing = store.db.alarms.filter((a) => a.status === "ringing").length;
   return `<div class="shell">
-  <aside class="side"><div class="brand"><img src="logo.png" alt="DGX"><b>HQ</b><span>${store.mode === "demo" ? "demo" : "beta"}</span></div><nav class="nav" aria-label="Main">${nav}</nav>
+  <aside class="side"><div class="brand"><img src="logo.png" alt="DGX"><b>HQ</b>${store.mode === "demo" ? "<span>demo</span>" : ""}</div><nav class="nav" aria-label="Main">${nav}</nav>
   <div class="side-foot">${av(u)}<div class="who"><b>${esc(u.name)}</b><span>${esc(sub)}</span></div><button data-act="signout">Switch</button></div></aside>
   <main class="main"><header class="top">${u.role === "admin" ? `<select class="inp scope" data-chg="scope" aria-label="Show client"><option value="">All clients</option>${store.db.clients.filter((c) => !c.pending).map((c) => `<option value="${c.id}" ${scope() === c.id ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select>` : ""}<div class="crumb">${crumb}</div><div class="sp"></div>
   ${u.role === "admin" ? `<a class="bell" href="#/feed" aria-label="Live feed">${ic("bell")}${ringing ? `<b>${ringing}</b>` : ""}</a>` : ""}
