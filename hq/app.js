@@ -1,5 +1,5 @@
-import { store, STAGES, H, D, now, DEMO } from "./data.js?v=8";
-import { renderReview } from "./review.js?v=8";
+import { store, STAGES, H, D, now, DEMO } from "./data.js?v=9";
+import { renderReview } from "./review.js?v=9";
 
 /* ---------- tiny helpers ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -135,6 +135,7 @@ function render() {
   if (route === "apply") { app.innerHTML = applyPage(); bindTilt(app); return; }
   const u = me();
   if (!u || route === "login" || !route) { if (u && !route) { location.hash = "#/" + HOME[u.role]; return; } if (u && route === "login") { location.hash = "#/" + (u.pending ? "pending" : HOME[u.role]); return; } app.innerHTML = loginPage(); bindTilt(app); bindLogin(); return; }
+  if (store.mode === "demo" && u.role === "admin") { sessionStorage.removeItem(SK); location.hash = "#/login"; return; }
   if (u.pending) { app.innerHTML = pendingPage(u); return; }
   if (route === "pending") { location.hash = "#/" + HOME[u.role]; return; }
   const allowed = NAV[u.role].map((n) => n[0]).concat(u.role === "admin" ? ["client", "review"] : ["review"]);
@@ -198,9 +199,8 @@ function loginPage() {
   <div class="chips3d"><div class="chip3"><b>${db.users.filter((u) => u.role === "editor").length}</b>editors</div><div class="chip3"><b>${db.clients.length}</b>clients</div><div class="chip3"><b>${db.videos.filter((v) => v.stage !== "delivered").length}</b>videos in motion</div></div>
   <div class="row" style="margin-top:30px;gap:10px"><a class="btn sec" href="#/apply">Join as an editor</a><button class="btn ghost" data-act="client-signup">Sign up as a client</button></div></section>
   <section class="rside"><div class="monolith card tilt pad" data-k="8">
-  <div class="lift"><h2>Sign in</h2><p class="muted" style="margin:6px 0 18px;font-size:13px">Demo mode: pick anyone to see their view. In the live version everyone signs in with their own email, and only people you approve can get in.</p>
-  <div class="stack">${store.admins().map((u) => row(u, "Admin, full access")).join("")}</div>
-  <p class="dim" style="margin:16px 0 8px;font-size:12px">Editors</p><div class="stack">${store.editors().map((u) => row(u, u.code)).join("")}</div>
+  <div class="lift"><h2>Sign in</h2><p class="muted" style="margin:6px 0 18px;font-size:13px">Demo with sample data. Pick an editor or a client to see what they see.</p>
+  <p class="dim" style="margin:0 0 8px;font-size:12px">Editors</p><div class="stack">${store.editors().map((u) => row(u, u.code)).join("")}</div>
   <p class="dim" style="margin:16px 0 8px;font-size:12px">Clients</p><div class="stack">${db.users.filter((u) => u.role === "client" && !u.pending).map((u) => row(u, "Client portal")).join("")}</div>
   </div></div></section></div>`;
 }
