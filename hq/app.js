@@ -1,5 +1,5 @@
-import { store, STAGES, H, D, now } from "./store.js?v=6";
-import { renderReview } from "./review.js?v=6";
+import { store, STAGES, H, D, now, DEMO } from "./data.js?v=7";
+import { renderReview } from "./review.js?v=7";
 
 /* ---------- tiny helpers ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -52,9 +52,9 @@ export const ic = (n, cls = "ic") => `<svg class="${cls}" viewBox="0 0 24 24" fi
 
 /* ---------- session (per tab, so one browser can test all roles) ---------- */
 const SK = "dgxhq.me";
-export const me = () => { const id = sessionStorage.getItem(SK); return id ? store.user(id) : null; };
+export const me = () => { if (store.mode === "live") return store.meId ? store.user(store.meId) || null : null; const id = sessionStorage.getItem(SK); return id ? store.user(id) : null; };
 const signIn = (id) => { sessionStorage.setItem(SK, id); };
-const signOut = () => { sessionStorage.removeItem(SK); location.hash = "#/login"; };
+const signOut = async () => { if (store.mode === "live") { await store.signOut(); } sessionStorage.removeItem(SK); location.hash = "#/login"; render(); };
 
 /* ---------- actions (event delegation) ---------- */
 const acts = {};
@@ -119,7 +119,7 @@ function shell(u, route, inner, crumb) {
   const sub = u.role === "admin" ? "Admin" : u.role === "editor" ? u.code : "Client";
   const ringing = store.db.alarms.filter((a) => a.status === "ringing").length;
   return `<div class="shell">
-  <aside class="side"><div class="brand"><img src="logo.png" alt="DGX"><b>HQ</b><span>beta</span></div><nav class="nav" aria-label="Main">${nav}</nav>
+  <aside class="side"><div class="brand"><img src="logo.png" alt="DGX"><b>HQ</b><span>${store.mode === "demo" ? "demo" : "beta"}</span></div><nav class="nav" aria-label="Main">${nav}</nav>
   <div class="side-foot">${av(u)}<div class="who"><b>${esc(u.name)}</b><span>${esc(sub)}</span></div><button data-act="signout">Switch</button></div></aside>
   <main class="main"><header class="top">${u.role === "admin" ? `<select class="inp scope" data-chg="scope" aria-label="Show client"><option value="">All clients</option>${store.db.clients.filter((c) => !c.pending).map((c) => `<option value="${c.id}" ${scope() === c.id ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select>` : ""}<div class="crumb">${crumb}</div><div class="sp"></div>
   ${u.role === "admin" ? `<a class="bell" href="#/feed" aria-label="Live feed">${ic("bell")}${ringing ? `<b>${ringing}</b>` : ""}</a>` : ""}
@@ -134,8 +134,9 @@ function render() {
   const [route, arg] = hash.split("/");
   if (route === "apply") { app.innerHTML = applyPage(); bindTilt(app); return; }
   const u = me();
-  if (!u || route === "login" || !route) { if (u && !route) { location.hash = "#/" + HOME[u.role]; return; } app.innerHTML = loginPage(); bindTilt(app); return; }
+  if (!u || route === "login" || !route) { if (u && !route) { location.hash = "#/" + HOME[u.role]; return; } if (u && route === "login") { location.hash = "#/" + (u.pending ? "pending" : HOME[u.role]); return; } app.innerHTML = loginPage(); bindTilt(app); bindLogin(); return; }
   if (u.pending) { app.innerHTML = pendingPage(u); return; }
+  if (route === "pending") { location.hash = "#/" + HOME[u.role]; return; }
   const allowed = NAV[u.role].map((n) => n[0]).concat(u.role === "admin" ? ["client", "review"] : ["review"]);
   if (!allowed.includes(route)) { location.hash = "#/" + HOME[u.role]; return; }
   const v = $("#view"); lastScroll = v ? v.scrollTop : 0;
@@ -168,7 +169,24 @@ function pendingPage(u) {
 }
 
 /* ---------- login ---------- */
+function loginLive() {
+  return `<div class="login"><section class="left"><img src="logo.png" alt="DGX" style="height:26px;width:auto;align-self:flex-start;margin-bottom:34px">
+  <h1>Every edit, every editor,<br><em>one room.</em></h1>
+  <p class="lede" style="font-size:16px">DGX HQ is where our editors pick up work, ship drafts and get reviewed, and where clients watch their videos move from raw files to approved.</p>
+  <div class="row" style="margin-top:30px;gap:10px"><a class="btn sec" href="#/apply">Join as an editor</a><button class="btn ghost" data-act="client-signup">Sign up as a client</button></div>
+  <p class="dim" style="margin-top:18px;font-size:12.5px">Just looking? <a href="?demo#/login" style="color:var(--ember-2)">Open the demo</a> with sample data.</p></section>
+  <section class="rside"><div class="monolith card tilt pad" data-k="6"><div class="lift"><h2>Sign in</h2><p class="muted" style="margin:6px 0 18px;font-size:13px">Use the email you signed up with. New accounts need approval from DGX before they can see anything.</p>
+  <form id="lf" class="stack" novalidate><div class="field"><label for="le">Email</label><input id="le" class="inp" type="email" autocomplete="email"></div><div class="field"><label for="lp">Password</label><input id="lp" class="inp" type="password" autocomplete="current-password"></div><div class="err" id="lerr"></div><button class="btn pri" style="height:42px" type="submit">Sign in</button></form></div></div></section></div>`;
+}
+function bindLogin() {
+  const f = $("#lf"); if (!f) return;
+  f.querySelectorAll("input").forEach((i) => (i.oninput = () => ($("#lerr").textContent = "")));
+  f.onsubmit = async (e) => { e.preventDefault(); const em = $("#le").value.trim(), pw = $("#lp").value; if (!/^\S+@\S+\.\S+$/.test(em)) { $("#lerr").textContent = "Enter your email."; return; } if (!pw) { $("#lerr").textContent = "Enter your password."; return; }
+    const b = f.querySelector("button"); b.disabled = true; b.textContent = "Signing in…";
+    try { await store.signIn(em, pw); unlockAudio(); const u = me(); location.hash = "#/" + (u && !u.pending ? HOME[u.role] : "pending"); render(); } catch (err) { $("#lerr").textContent = /confirm/i.test(err.message) ? "Confirm your email first, then sign in." : "Wrong email or password."; b.disabled = false; b.textContent = "Sign in"; } };
+}
 function loginPage() {
+  if (store.mode === "live") return loginLive();
   const db = store.db;
   const row = (u, sub) => `<button class="who-btn" data-act="login" data-id="${u.id}">${av(u)}<div><b>${esc(u.name)}</b><span>${esc(sub)}</span></div></button>`;
   return `<div class="login">
@@ -273,7 +291,7 @@ function clientsView() {
 on("new-client", () => {
   modal("Add client", `<div class="field"><label for="cn">Client name</label><input id="cn" class="inp" placeholder="e.g. Acme Studios"></div><div class="field"><label for="cni">Niche</label><input id="cni" class="inp" placeholder="e.g. Real estate"></div><div class="field"><label for="cp">Plan</label><input id="cp" class="inp" placeholder="e.g. 12 videos / month"></div><div class="err" id="ce"></div>`,
     `<button class="btn ghost" data-close>Cancel</button><button class="btn pri" id="cs">Add client</button>`, (s, close) => {
-      $("#cs", s).onclick = () => { const name = $("#cn", s).value.trim(); if (!name) { $("#ce", s).textContent = "Enter the client's name first."; return; } const id = store.addClient({ name, niche: $("#cni", s).value.trim() || "General", plan: $("#cp", s).value.trim() || "Custom plan" }); close(); toast(name + " added. A client login was created too."); location.hash = "#/client/" + id; };
+      $("#cs", s).onclick = async () => { const name = $("#cn", s).value.trim(); if (!name) { $("#ce", s).textContent = "Enter the client's name first."; return; } const id = await store.addClient({ name, niche: $("#cni", s).value.trim() || "General", plan: $("#cp", s).value.trim() || "Custom plan" }); close(); toast(name + " added."); location.hash = "#/client/" + id; };
       $("#cn", s).oninput = () => ($("#ce", s).textContent = "");
     });
 });
@@ -357,7 +375,7 @@ function hiringView() {
   return [`<div class="head"><div><h1>Hiring</h1><p class="lede">Only premium editors get in. Approve after a paid trial and they get a DGX ID and a login right away.</p></div><div class="row"><a class="btn sec" href="#/apply" target="_blank">${ic("link")} Public hiring page</a><button class="btn pri" data-act="new-job">${ic("plus")} Post a job</button></div></div><div style="margin-bottom:14px">${tabs}</div>${body}`, "<b>Hiring</b>"];
 }
 on("htab", (el) => { hireTab = el.dataset.t; render(); });
-on("app", (el) => { const ed = store.setApp(el.dataset.id, el.dataset.s); if (ed) toast(`${ed.name} joined as ${ed.code}. Add them to a client team next.`); else toast(el.dataset.s === "trial" ? "Marked as on paid trial" : "Application declined"); });
+on("app", async (el) => { const st = el.dataset.s; const ed = await store.setApp(el.dataset.id, st); if (ed) toast(`${ed.name} joined as ${ed.code || "an editor"}. Add them to a client team next.`); else if (st === "approved") toast("Approved. They need a DGX HQ account with the same email to get in."); else toast(st === "trial" ? "Marked as on paid trial" : "Application declined"); });
 on("job-toggle", (el) => store.toggleJob(el.dataset.id));
 on("new-job", () => {
   modal("Post a job", `<div class="field"><label for="jt">Role</label><input id="jt" class="inp" placeholder="e.g. Short-form editor, podcasts"></div><div class="grid g2"><div class="field"><label for="jy">Type</label><select id="jy" class="inp"><option>Freelance</option><option>Part time</option><option>Full time</option></select></div><div class="field"><label for="jp">Pay</label><input id="jp" class="inp" placeholder="e.g. ₹800–1,200 per reel"></div></div><div class="field"><label for="ja">What you need</label><textarea id="ja" class="inp" placeholder="Skills, volume, software"></textarea></div><div class="err" id="jerr"></div>`,
@@ -449,13 +467,14 @@ on("post-update", (el) => {
 /* upload (used by desk + review) */
 export function openUpload(videoId) {
   const v = store.video(videoId); const u = me();
-  let mode = "file", file = null;
-  modal(`Upload V${v.versions.length + 1} for ${v.code}`, `<div class="seg" role="tablist"><button class="on" data-m="file">Upload video</button><button data-m="fio">Frame.io link</button></div>
-  <div id="m-file"><label class="drop" id="dz"><input type="file" accept="video/*" id="uf" class="sr">${ic("up")}<b style="color:var(--cream)">Drop your draft here or click to pick it</b><span style="font-size:12.5px">MP4 or MOV. In the live version it saves to your own Google Drive, never DGX storage.</span></label><div id="upi" style="display:none;margin-top:12px"><div class="row between" style="font-size:12.5px;margin-bottom:6px"><span id="upn"></span><span id="upp" class="mono">0%</span></div><div class="bar"><i id="upb"></i></div></div></div>
+  let mode = store.mode === "live" ? "drive" : "file", file = null;
+  modal(`Upload V${v.versions.length + 1} for ${v.code}`, `<div class="seg" role="tablist">${store.mode === "live" ? `<button class="on" data-m="drive">Google Drive link</button>` : `<button class="on" data-m="file">Upload video</button>`}<button data-m="fio">Frame.io link</button></div>
+  ${store.mode === "live" ? `<div id="m-drive" class="field"><label for="dl">Google Drive link to your draft</label><input id="dl" class="inp" placeholder="https://drive.google.com/file/d/..."><span class="dim" style="font-size:12px">In Drive: right-click the video → Share → General access: Anyone with the link → Copy link.</span></div>` : ""}
+  <div id="m-file" ${store.mode === "live" ? 'style="display:none"' : ""}><label class="drop" id="dz"><input type="file" accept="video/*" id="uf" class="sr">${ic("up")}<b style="color:var(--cream)">Drop your draft here or click to pick it</b><span style="font-size:12.5px">MP4 or MOV. In the live version it saves to your own Google Drive, never DGX storage.</span></label><div id="upi" style="display:none;margin-top:12px"><div class="row between" style="font-size:12.5px;margin-bottom:6px"><span id="upn"></span><span id="upp" class="mono">0%</span></div><div class="bar"><i id="upb"></i></div></div></div>
   <div id="m-fio" style="display:none" class="field"><label for="fl">Frame.io review link</label><input id="fl" class="inp" placeholder="https://f.io/..."></div>
   <div class="field"><label for="un">Note for QC (optional)</label><input id="un" class="inp" placeholder="e.g. Fixed captions at 0:12, new music"></div><div class="err" id="uerr2"></div>`,
     `<button class="btn ghost" data-close>Cancel</button><button class="btn pri" id="ugo">Send to QC</button>`, (s, close) => {
-      s.querySelectorAll("[data-m]").forEach((b) => (b.onclick = () => { mode = b.dataset.m; s.querySelectorAll("[data-m]").forEach((x) => x.classList.toggle("on", x === b)); $("#m-file", s).style.display = mode === "file" ? "" : "none"; $("#m-fio", s).style.display = mode === "fio" ? "" : "none"; $("#uerr2", s).textContent = ""; }));
+      s.querySelectorAll("[data-m]").forEach((b) => (b.onclick = () => { mode = b.dataset.m; s.querySelectorAll("[data-m]").forEach((x) => x.classList.toggle("on", x === b)); $("#m-file", s).style.display = mode === "file" ? "" : "none"; $("#m-fio", s).style.display = mode === "fio" ? "" : "none"; if ($("#m-drive", s)) $("#m-drive", s).style.display = mode === "drive" ? "" : "none"; $("#uerr2", s).textContent = ""; }));
       const dz = $("#dz", s), inp = $("#uf", s);
       const pick = (f) => { if (!f) return; if (!f.type.startsWith("video/")) { $("#uerr2", s).textContent = "That isn't a video file."; return; } file = f; $("#uerr2", s).textContent = ""; $("#upi", s).style.display = ""; $("#upn", s).textContent = f.name + " · " + (f.size / 1e6).toFixed(1) + " MB"; };
       inp.onchange = () => pick(inp.files[0]);
@@ -464,6 +483,7 @@ export function openUpload(videoId) {
       $("#ugo", s).onclick = () => {
         const note = $("#un", s).value.trim();
         if (mode === "fio") { const url = $("#fl", s).value.trim(); if (!/^https?:\/\/(www\.|next\.)?(frame\.io|f\.io)\//i.test(url)) { $("#uerr2", s).textContent = "Paste a Frame.io link, like https://f.io/abc123"; return; } store.addVersion(v.id, { kind: "frameio", url, name: "Frame.io link", by: u.id }); if (note) store.postUpdate(u.id, v.id, note); close(); toast("Sent to QC"); return; }
+        if (mode === "drive") { const url = $("#dl", s).value.trim(); const m = url.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?.*id=)([\w-]{20,})/); if (!m) { $("#uerr2", s).textContent = "Paste a Google Drive file link, like https://drive.google.com/file/d/…"; return; } $("#ugo", s).disabled = true; Promise.resolve(store.addVersion(v.id, { kind: "drive", url: "https://drive.google.com/file/d/" + m[1] + "/view", name: "Google Drive", by: u.id })).then(() => { if (note) store.postUpdate(u.id, v.id, note); close(); toast("Sent to QC"); }); return; }
         if (!file) { $("#uerr2", s).textContent = "Pick your draft first."; return; }
         $("#ugo", s).disabled = true; let p = 0;
         const t = setInterval(() => { p = Math.min(100, p + 7 + Math.random() * 12); $("#upb", s).style.width = p + "%"; $("#upp", s).textContent = Math.round(p) + "%";
@@ -506,10 +526,11 @@ function applyPage() {
 }
 on("apply", (el) => {
   const j = store.db.jobs.find((x) => x.id === el.dataset.id);
-  modal("Apply: " + j.title, `<div class="grid g2"><div class="field"><label for="an">Name</label><input id="an" class="inp"></div><div class="field"><label for="ae">Email</label><input id="ae" class="inp" type="email"></div></div><div class="field"><label for="ap">Portfolio link</label><input id="ap" class="inp" placeholder="Drive, Behance or Instagram"></div><div class="field"><label for="as">Skills and software</label><input id="as" class="inp" placeholder="e.g. Captions, Premiere, After Effects"></div><div class="field"><label for="ar">Your rate</label><input id="ar" class="inp" placeholder="e.g. ₹900 per reel"></div><div class="err" id="aerr"></div>`,
+  modal("Apply: " + j.title, `<div class="grid g2"><div class="field"><label for="an">Name</label><input id="an" class="inp"></div><div class="field"><label for="ae">Email</label><input id="ae" class="inp" type="email"></div></div><div class="field"><label for="ap">Portfolio link</label><input id="ap" class="inp" placeholder="Drive, Behance or Instagram"></div><div class="field"><label for="as">Skills and software</label><input id="as" class="inp" placeholder="e.g. Captions, Premiere, After Effects"></div><div class="field"><label for="ar">Your rate</label><input id="ar" class="inp" placeholder="e.g. ₹900 per reel"></div>${store.mode === "live" ? `<div class="field"><label for="apw">Create a password</label><input id="apw" class="inp" type="password" placeholder="At least 8 characters"></div>` : ""}<div class="err" id="aerr"></div>`,
     `<button class="btn ghost" data-close>Cancel</button><button class="btn pri" id="ago">Send application</button>`, (s, close) => {
       s.querySelectorAll("input").forEach((i) => (i.oninput = () => ($("#aerr", s).textContent = "")));
-      $("#ago", s).onclick = () => { const name = $("#an", s).value.trim(), email = $("#ae", s).value.trim(), portfolio = $("#ap", s).value.trim(); if (!name || !portfolio) { $("#aerr", s).textContent = "Name and portfolio link are needed."; return; } if (!/^\S+@\S+\.\S+$/.test(email)) { $("#aerr", s).textContent = "Enter a valid email."; return; } store.apply({ jobId: j.id, name, email, portfolio, skills: $("#as", s).value.trim() || "Not given", rate: $("#ar", s).value.trim() || "Not given" }); close(); welcome(name, "Application sent", "We review every application. If it's a fit, you'll get a paid trial edit and then your DGX ID."); };
+      $("#ago", s).onclick = async () => { const name = $("#an", s).value.trim(), email = $("#ae", s).value.trim(), portfolio = $("#ap", s).value.trim(); if (!name || !portfolio) { $("#aerr", s).textContent = "Name and portfolio link are needed."; return; } if (!/^\S+@\S+\.\S+$/.test(email)) { $("#aerr", s).textContent = "Enter a valid email."; return; } if (store.mode === "live") { const pw = $("#apw", s).value; if (pw.length < 8) { $("#aerr", s).textContent = "Use a password of at least 8 characters."; return; } $("#ago", s).disabled = true; try { await store.signUp({ email, password: pw, role: "editor", name, portfolio }); } catch (err) { if (!/already/i.test(err.message)) { $("#aerr", s).textContent = err.message; $("#ago", s).disabled = false; return; } } }
+      store.apply({ jobId: j.id, name, email, portfolio, skills: $("#as", s).value.trim() || "Not given", rate: $("#ar", s).value.trim() || "Not given" }); close(); welcome(name, "Application sent", "We review every application. If it's a fit, you'll get a paid trial edit and then your DGX ID."); };
     });
 });
 
@@ -542,10 +563,14 @@ function maybeWelcome(u) {
   setTimeout(() => welcome(u.name, u.role === "editor" ? u.code : "Client portal", u.role === "editor" ? "Your desk is ready. Claim a video, upload drafts, and answer the alarm when it rings." : "Follow every video from raw files to approved, and review drafts right here.", u.gender), 250);
 }
 on("client-signup", () => {
-  modal("Sign up as a client", `<div class="field"><label for="sb1">Business name</label><input id="sb1" class="inp" placeholder="e.g. Acme Realty"></div><div class="field"><label for="sb2">What do you make?</label><input id="sb2" class="inp" placeholder="e.g. Real estate reels"></div><div class="field"><label for="sb3">Email</label><input id="sb3" class="inp" type="email"></div><div class="err" id="sbe"></div>`,
+  const live = store.mode === "live";
+  modal("Sign up as a client", `<div class="field"><label for="sb1">Business name</label><input id="sb1" class="inp" placeholder="e.g. Acme Realty"></div><div class="field"><label for="sb2">What do you make?</label><input id="sb2" class="inp" placeholder="e.g. Real estate reels"></div>${live ? `<div class="field"><label for="sb5">Your name</label><input id="sb5" class="inp"></div>` : ""}<div class="field"><label for="sb3">Email</label><input id="sb3" class="inp" type="email"></div>${live ? `<div class="field"><label for="sb6">Password</label><input id="sb6" class="inp" type="password" placeholder="At least 8 characters"></div>` : ""}<div class="err" id="sbe"></div>`,
     `<button class="btn ghost" data-close>Cancel</button><button class="btn pri" id="sbg">Create account</button>`, (s, close) => {
       s.querySelectorAll("input").forEach((i) => (i.oninput = () => ($("#sbe", s).textContent = "")));
-      $("#sbg", s).onclick = () => { const n = $("#sb1", s).value.trim(), em = $("#sb3", s).value.trim(); if (!n) { $("#sbe", s).textContent = "Enter your business name."; return; } if (!/^\S+@\S+\.\S+$/.test(em)) { $("#sbe", s).textContent = "Enter a valid email."; return; } const cid = store.addClient({ name: n, niche: $("#sb2", s).value.trim() || "General", plan: "New client", email: em, pending: true }); const cu = store.db.users.find((x) => x.clientId === cid); close(); signIn(cu.id); location.hash = "#/projects"; };
+      $("#sbg", s).onclick = async () => { const n = $("#sb1", s).value.trim(), em = $("#sb3", s).value.trim(); if (!n) { $("#sbe", s).textContent = "Enter your business name."; return; } if (!/^\S+@\S+\.\S+$/.test(em)) { $("#sbe", s).textContent = "Enter a valid email."; return; }
+        if (live) { const pw = $("#sb6", s).value; if (pw.length < 8) { $("#sbe", s).textContent = "Use a password of at least 8 characters."; return; }
+          $("#sbg", s).disabled = true; try { const r = await store.signUp({ email: em, password: pw, role: "client", business: n, niche: $("#sb2", s).value.trim() || "General", name: $("#sb5", s).value.trim() || n }); close(); if (r.needsConfirm) toast("Check your email to confirm, then sign in."); location.hash = "#/pending"; render(); } catch (err) { $("#sbe", s).textContent = err.message; $("#sbg", s).disabled = false; } return; }
+        const cid = await store.addClient({ name: n, niche: $("#sb2", s).value.trim() || "General", plan: "New client", email: em, pending: true }); const cu = store.db.users.find((x) => x.clientId === cid); close(); signIn(cu.id); location.hash = "#/projects"; };
     });
 });
 
@@ -592,6 +617,7 @@ function checkAlarm(u) {
 /* ---------- boot ---------- */
 const VIEWS = { progress: progressView, overview, clients: clientsView, client: clientView, editors: editorsView, qc: qcView, feed: feedView, hiring: hiringView, leaderboard: leaderboardView, loops: loopsView, payouts: payoutsView, desk: deskView, pool: poolView, myupdates: myUpdatesView, projects: projectsView };
 window.addEventListener("hashchange", render);
+window.addEventListener("hq-error", (e) => toast("Couldn't save: " + e.detail));
 store.onChange(() => { const u = me(); if (document.querySelector(".scrim") || (location.hash.startsWith("#/review") && window.__rvRefresh)) { if (location.hash.startsWith("#/review") && window.__rvRefresh) window.__rvRefresh(); checkAlarm(u); return; } render(); });
 setInterval(() => store.tickAuto(), 30e3); store.tickAuto();
 document.addEventListener("pointerdown", unlockAudio, { once: true });

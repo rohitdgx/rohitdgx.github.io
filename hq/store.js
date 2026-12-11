@@ -97,6 +97,7 @@ window.addEventListener("storage", (e) => { if (e.key === KEY) { load(); listene
 load();
 
 export const store = {
+  mode: "demo",
   get db() { return db; },
   onChange(fn) { listeners.add(fn); return () => listeners.delete(fn); },
   reset() { db = seed(); persist(); },

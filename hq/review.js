@@ -1,5 +1,5 @@
-import { store } from "./store.js?v=6";
-import { spill, av, ago, dueIn, ic, toast, modal, openUpload } from "./app.js?v=6";
+import { store } from "./data.js?v=7";
+import { spill, av, ago, dueIn, ic, toast, modal, openUpload } from "./app.js?v=7";
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = (t) => { if (t == null || isNaN(t)) return "0:00"; const m = Math.floor(t / 60), s = t - m * 60; return m + ":" + (s < 10 ? "0" : "") + s.toFixed(1); };
@@ -48,11 +48,13 @@ export function renderReview(root, vid0, u) {
     if (!ver) { scr.innerHTML = `<div class="fio">${ic("film")}<b style="color:var(--cream)">No draft yet</b><span>${isOwner ? "Upload your first draft to start the review." : "The editor hasn't uploaded a draft yet."}</span>${isOwner ? `<button class="btn pri" id="rv-up0">${ic("up")} Upload draft</button>` : ""}</div>`; const b = $("#rv-up0"); if (b) b.onclick = () => openUpload(v.id); $("#rv-ctrls").style.display = "none"; return; }
     if (ver.kind === "frameio") { scr.innerHTML = `<div class="fio">${ic("link")}<b style="color:var(--cream)">This version is on Frame.io</b><span style="max-width:40ch">Watch it there, then leave general notes here so everything stays in one place.</span><a class="btn pri" href="${esc(ver.url)}" target="_blank" rel="noopener">Open in Frame.io</a></div>`; $("#rv-ctrls").style.display = "none"; mode = "gen"; syncSeg(); return; }
     $("#rv-ctrls").style.display = "";
-    scr.innerHTML = `<div class="vholder" id="rv-holder"><video id="rv-video" src="${esc(ver.url)}" playsinline preload="metadata"></video><canvas id="rv-canvas"></canvas><div id="rv-safe-ov" style="display:none;position:absolute;pointer-events:none"></div></div>`;
+    const driveId = ver.kind === "drive" ? (ver.url.match(/\/d\/([\w-]+)/) || [])[1] : null;
+    const src = driveId ? "https://drive.google.com/uc?export=download&id=" + driveId : ver.url;
+    scr.innerHTML = `<div class="vholder" id="rv-holder"><video id="rv-video" src="${esc(src)}" playsinline preload="metadata"></video><canvas id="rv-canvas"></canvas><div id="rv-safe-ov" style="display:none;position:absolute;pointer-events:none"></div></div>`;
     video = $("#rv-video"); canvas = $("#rv-canvas"); ctx = canvas.getContext("2d"); safe = $("#rv-safe-ov");
     video.addEventListener("loadedmetadata", () => { fit(); paintMarkers(); tick(); });
     video.addEventListener("timeupdate", tick); video.addEventListener("play", () => { showing = null; clearCanvas(); $("#rv-play").innerHTML = pauseIc; }); video.addEventListener("pause", () => ($("#rv-play").innerHTML = ic("play")));
-    video.addEventListener("error", () => { scr.innerHTML = `<div class="fio">${ic("film")}<b style="color:var(--cream)">Can't play this file here</b><span style="max-width:42ch">In demo mode an uploaded file only plays in the tab that uploaded it. In the live version it streams from the editor's Google Drive.</span></div>`; $("#rv-ctrls").style.display = "none"; });
+    video.addEventListener("error", () => { if (driveId) { scr.innerHTML = `<iframe src="https://drive.google.com/file/d/${esc(driveId)}/preview" allow="autoplay; fullscreen" style="width:100%;height:100%;border:0;border-radius:10px"></iframe>`; $("#rv-ctrls").style.display = "none"; mode = "gen"; syncSeg(); return; } scr.innerHTML = `<div class="fio">${ic("film")}<b style="color:var(--cream)">Can't play this file here</b><span style="max-width:42ch">This file can't be played here. Check that the link is shared with anyone who has it.</span></div>`; $("#rv-ctrls").style.display = "none"; });
     bindDraw();
   }
   const pauseIc = `<svg class="ic" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>`;
