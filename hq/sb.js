@@ -37,7 +37,7 @@ async function refresh() {
   });
   const vers = VE.data || [], cms = CM.data || [];
   const videos = (V.data || []).map((v) => ({
-    id: v.id, code: v.code, clientId: v.client_id, title: v.title, format: v.format, stage: v.stage, editorId: v.editor_id, due: ms(v.due), created: ms(v.created), claimedAt: ms(v.claimed_at),
+    id: v.id, code: v.code, clientId: v.client_id, title: v.title, format: v.format, script: v.script || "", footage: v.footage || "", reference: v.reference || "", stage: v.stage, editorId: v.editor_id, due: ms(v.due), created: ms(v.created), claimedAt: ms(v.claimed_at),
     sentVersion: v.sent_version || 0, sentAt: ms(v.sent_at), delivered: ms(v.delivered), revisions: v.revisions || 0,
     versions: vers.filter((x) => x.video_id === v.id).sort((a, b) => a.v - b.v).map((x) => ({ v: x.v, kind: x.kind, url: x.url, name: x.name, by: x.by, at: ms(x.at) })),
     comments: cms.filter((x) => x.video_id === v.id).map((x) => ({ id: x.id, v: x.v, t: x.t == null ? null : Number(x.t), text: x.text, by: x.by, at: ms(x.at), internal: x.internal, tag: x.tag, resolved: x.resolved, drawing: x.drawing })),
@@ -47,7 +47,7 @@ async function refresh() {
     users, clients, videos, adminEmails: (AE.data || []).map((r) => r.email),
     updates: (U.data || []).map((u) => ({ id: u.id, editorId: u.editor_id, videoId: u.video_id, text: u.text, at: ms(u.at), kind: u.kind })).sort((a, b) => b.at - a.at),
     alarms: (A.data || []).map((a) => ({ id: a.id, editorId: a.editor_id, by: a.by, at: ms(a.at), status: a.status, reply: a.reply, answeredAt: ms(a.answered_at) })).sort((a, b) => b.at - a.at),
-    jobs: (J.data || []).map((j) => ({ id: j.id, title: j.title, type: j.type, pay: j.pay, about: j.about, open: j.open, at: ms(j.at) })).sort((a, b) => b.at - a.at),
+    jobs: (J.data || []).map((j) => ({ id: j.id, title: j.title, type: j.type, pay: j.pay, about: j.about, reference: j.reference || "", open: j.open, at: ms(j.at) })).sort((a, b) => b.at - a.at),
     applications: (AP.data || []).map((a) => ({ id: a.id, jobId: a.job_id, name: a.name, email: a.email, portfolio: a.portfolio, social: a.social, whatsapp: a.whatsapp, skills: a.skills, rate: a.rate, status: a.status, at: ms(a.at), editorId: (profiles.find((p) => p.email && p.email.toLowerCase() === a.email.toLowerCase()) || {}).id })).sort((a, b) => b.at - a.at),
     payouts: (PO.data || []).map((p) => ({ id: p.id, editorId: p.editor_id, videoId: p.video_id, amount: p.amount, status: p.status, at: ms(p.at) })).sort((a, b) => b.at - a.at),
   };
@@ -71,7 +71,7 @@ export const ready = (async () => {
     if (meId) { await refresh(); subscribe(); } else { db = { users: [], clients: [], videos: [], updates: [], alarms: [], jobs: [], applications: [], payouts: [] }; await loadPublic(); }
   });
 })();
-async function loadPublic() { const { data } = await sb.from("jobs").select("*").eq("open", true); db.jobs = (data || []).map((j) => ({ id: j.id, title: j.title, type: j.type, pay: j.pay, about: j.about, open: j.open, at: ms(j.at) })); emit(); }
+async function loadPublic() { const { data } = await sb.from("jobs").select("*").eq("open", true); db.jobs = (data || []).map((j) => ({ id: j.id, title: j.title, type: j.type, pay: j.pay, reference: j.reference || "", about: j.about, open: j.open, at: ms(j.at) })); emit(); }
 
 export const store = {
   mode: "live",
@@ -99,7 +99,7 @@ export const store = {
   async setPin(pin) { const { data, error } = await sb.auth.updateUser({ password: pin, data: { pin_set: true } }); if (error) throw error; meMeta = data.user?.user_metadata || { pin_set: true }; },
 
   /* videos */
-  addVideo({ clientId, title, format, due, editorId }) { return run(sb.from("videos").insert({ client_id: clientId, title, format, due: iso(due || Date.now() + 48 * H), editor_id: editorId || null, stage: editorId ? "editing" : "pool" }).select().single(), "addVideo"); },
+  addVideo({ clientId, title, format, due, editorId, script, footage, reference }) { return run(sb.from("videos").insert({ client_id: clientId, title, format, script: script || "", footage: footage || "", reference: reference || "", due: iso(due || Date.now() + 48 * H), editor_id: editorId || null, stage: editorId ? "editing" : "pool" }).select().single(), "addVideo"); },
   claim(videoId, editorId) { return run(sb.from("videos").update({ editor_id: editorId, stage: "editing", claimed_at: iso(Date.now()) }).eq("id", videoId), "claim"); },
   assign(videoId, editorId) { const v = this.video(videoId); return run(sb.from("videos").update({ editor_id: editorId || null, stage: editorId ? (v.stage === "pool" ? "editing" : v.stage) : "pool" }).eq("id", videoId), "assign"); },
   async addVersion(videoId, { kind, url, name, by }) {
@@ -165,7 +165,7 @@ export const store = {
   },
 
   /* hiring */
-  addJob(j) { return run(sb.from("jobs").insert({ title: j.title, type: j.type, pay: j.pay, about: j.about }), "addJob"); },
+  addJob(j) { return run(sb.from("jobs").insert({ title: j.title, type: j.type, pay: j.pay, about: j.about, reference: j.reference || "" }), "addJob"); },
   toggleJob(id) { const j = db.jobs.find((x) => x.id === id); return run(sb.from("jobs").update({ open: !j.open }).eq("id", id), "toggleJob"); },
   apply(a) { return run(sb.from("applications").insert({ job_id: a.jobId, name: a.name, email: a.email, portfolio: a.portfolio, social: a.social || "", whatsapp: a.whatsapp || "", skills: a.skills, rate: a.rate }), "apply"); },
   async setApp(id, status) {

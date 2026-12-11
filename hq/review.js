@@ -1,5 +1,5 @@
-import { store } from "./data.js?v=20";
-import { spill, av, ago, dueIn, ic, toast, modal, openUpload } from "./app.js?v=20";
+import { store } from "./data.js?v=21";
+import { spill, av, ago, dueIn, ic, toast, modal, openUpload, briefLinks } from "./app.js?v=21";
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = (t) => { if (t == null || isNaN(t)) return "0:00"; const m = Math.floor(t / 60), s = t - m * 60; return m + ":" + (s < 10 ? "0" : "") + s.toFixed(1); };
@@ -166,7 +166,7 @@ export function renderReview(root, vid0, u) {
     } else if (u.role === "client" && v.stage === "client" && cur === v.sentVersion) {
       acts = `<button class="btn warn sm" id="rv-chg">Request changes</button><button class="btn ok sm" id="rv-cappr">${ic("check")} Approve</button>`;
     }
-    $("#rv-bar").innerHTML = `<span class="code">${esc(v.code)}</span><b style="color:var(--cream)">${esc(v.title)}</b>${spill(v)}<span class="dim" style="font-size:12.5px">${esc(c.name)}</span>${e ? `<span class="row" style="gap:6px;font-size:12.5px">${av(e, "sm")}${esc(e.name)} <span class="code">${esc(e.code)}</span></span>` : ""}<span style="flex:1"></span><div class="row" style="gap:4px">${verBtns}</div>${acts ? `<div class="row wrap" style="flex-basis:100%;justify-content:flex-end;gap:8px;padding-top:4px">${acts}</div>` : ""}`;
+    $("#rv-bar").innerHTML = `<span class="code">${esc(v.code)}</span><b style="color:var(--cream)">${esc(v.title)}</b>${spill(v)}${briefLinks(v) ? `<span class="row" style="gap:6px">${briefLinks(v)}</span>` : ""}<span class="dim" style="font-size:12.5px">${esc(c.name)}</span>${e ? `<span class="row" style="gap:6px;font-size:12.5px">${av(e, "sm")}${esc(e.name)} <span class="code">${esc(e.code)}</span></span>` : ""}<span style="flex:1"></span><div class="row" style="gap:4px">${verBtns}</div>${acts ? `<div class="row wrap" style="flex-basis:100%;justify-content:flex-end;gap:8px;padding-top:4px">${acts}</div>` : ""}`;
     root.querySelectorAll("[data-ver]").forEach((b) => (b.onclick = () => { cur = Number(b.dataset.ver); showing = null; paintAll(); }));
     const bind = (id, fn) => { const b = $(id); if (b) b.onclick = fn; };
     bind("#rv-ok", () => { store.qcDone(v.id); toast(`${v.code} sent to ${c.name}`); });

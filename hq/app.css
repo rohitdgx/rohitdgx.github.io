@@ -474,3 +474,6 @@ a.btn,a.chip,a.vcard,a.li,.nav a{text-decoration:none}
 .scrim{backdrop-filter:none;background:rgba(4,4,6,.82)}
 .side{backdrop-filter:none}
 @media (pointer:coarse){.tilt{transform:none!important}}
+
+.brief{display:inline-flex;align-items:center;height:24px;padding:0 9px;border:1px solid var(--hair);border-radius:999px;font-size:12px;color:var(--ember-2);text-decoration:none}
+.brief:hover{border-color:var(--ember-2)}

@@ -108,9 +108,9 @@ export const store = {
   admins() { return db.users.filter((u) => u.role === "admin"); },
 
   // videos
-  addVideo({ clientId, title, format, due, editorId }) {
+  addVideo({ clientId, title, format, due, editorId, script, footage, reference }) {
     const code = "DEC" + db.seq.video++;
-    const vid = { id: uid("v"), code, clientId, title, format, stage: editorId ? "editing" : "pool", editorId: editorId || null, versions: [], comments: [], revisions: 0, history: [], created: now(), due: due || now() + 2 * D };
+    const vid = { id: uid("v"), code, clientId, title, format, script: script || "", footage: footage || "", reference: reference || "", stage: editorId ? "editing" : "pool", editorId: editorId || null, versions: [], comments: [], revisions: 0, history: [], created: now(), due: due || now() + 2 * D };
     db.videos.unshift(vid); persist(); return vid;
   },
   claim(videoId, editorId) { const v = this.video(videoId); v.editorId = editorId; v.stage = "editing"; v.claimedAt = now(); persist(); },
