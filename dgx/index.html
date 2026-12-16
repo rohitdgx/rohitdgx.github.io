@@ -139,6 +139,8 @@ button.chip-s:hover{background:rgba(0,0,0,.7)}
 @keyframes bob{0%,100%{transform:translate3d(0,0,0) rotateZ(-1.2deg)}50%{transform:translate3d(0,-16px,0) rotateZ(1.2deg)}}
 .device .edge{position:absolute;inset:0;border-radius:52px;background:linear-gradient(150deg,#4a4540,#121110 40%,#0a0a0a 60%,#3f3a34);transform:translateZ(calc(var(--z) * -1.6px));pointer-events:none}
 .device .screen{transform:translateZ(1px)}
+.print .screen{cursor:pointer}.print .screen .top{z-index:5}
+@media (hover:none),(pointer:coarse){.mag,.floaty,.device,.stage{transform-style:flat}.device .screen{transform:none}.device .edge{display:none}}
 .floor{position:absolute;z-index:-1;left:8%;right:8%;bottom:-50px;height:40px;pointer-events:none;will-change:transform}
 .floor i{display:block;width:100%;height:100%;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.9),rgba(0,0,0,.4) 60%,transparent);filter:blur(7px);animation:floorPulse 6.5s ease-in-out infinite}
 @keyframes floorPulse{0%,100%{transform:scale(1);opacity:.9}50%{transform:scale(.82);opacity:.55}}
@@ -1016,7 +1018,9 @@ footer .brand .logo{height:18px}
 
   var reel=document.getElementById("reel"),bar=document.getElementById("bar"),snd=document.getElementById("sound");
   reel.addEventListener("timeupdate",function(){if(reel.duration)bar.style.width=(reel.currentTime/reel.duration*100)+"%";});
-  snd.addEventListener("click",function(){reel.muted=!reel.muted;snd.textContent=reel.muted?"Sound on":"Sound off";var p=reel.play();if(p&&p.catch)p.catch(function(){});});
+  var scr=reel.closest(".screen");
+  function toggleSound(){var on=reel.muted;reel.muted=!on;if(on){reel.removeAttribute("muted");reel.volume=1;}snd.textContent=reel.muted?"Sound on":"Sound off";var p=reel.play();if(p&&p.catch)p.catch(function(){reel.muted=true;snd.textContent="Sound on";});}
+  (scr||snd).addEventListener("click",toggleSound);
 
 
 
