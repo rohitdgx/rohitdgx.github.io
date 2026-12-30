@@ -3,7 +3,14 @@
 <title>DGX Studio</title><link rel="canonical" href="https://rohitdgx.github.io/dgx/"><meta property="og:type" content="website"><meta property="og:site_name" content="DGX Studio"><meta property="og:title" content="DGX Studio"><meta property="og:description" content="DGX Studio is a team of 30 video editors cutting reels, launch films and long-form for founders, creators, brands and agencies."><meta property="og:url" content="https://rohitdgx.github.io/dgx/"><meta property="og:image" content="https://rohitdgx.github.io/dgx/media/og-preview.jpg?v=3"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://rohitdgx.github.io/dgx/media/og-preview.jpg?v=3"><meta name="theme-color" content="#050407">
 <meta name="description" content="DGX Studio is a team of 30 video editors cutting reels, launch films and long-form for founders, creators, brands and agencies.">
 <link rel="icon" href="media/dgx-logo.png"><link rel="preload" href="assets/archivo.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="assets/planet-0.jpg" as="image">
-<link rel="stylesheet" href="style.css?v=10"></head><body>
+<link rel="stylesheet" href="style.css?v=10"><style>#ship{position:fixed;left:0;top:0;z-index:55;pointer-events:none;transform-origin:50% 50%;will-change:transform}
+.steps.comet .probe{visibility:hidden}.steps.comet svg path:nth-of-type(2){opacity:.3}
+#crash{height:270vh}.calm #crash{display:none}
+#comet{position:absolute;left:0;top:0;pointer-events:none;z-index:3;max-width:none}
+.steps.comet li,.steps.comet li.on{opacity:1}
+.steps.comet h3{opacity:.10;transition:opacity .25s}.steps.comet li.hit h3{opacity:0}.steps.comet li.formed h3{opacity:1;transition:opacity .4s;text-shadow:0 0 28px rgba(255,120,50,.35)}
+.steps.comet p{opacity:.10;transform:translateY(12px);transition:opacity .3s,transform .3s}.steps.comet li.hit p{opacity:1;transform:none;transition:opacity .7s .95s,transform .9s .95s cubic-bezier(.2,.8,.2,1)}
+</style></head><body>
 <canvas id="stars" aria-hidden="true"></canvas>
 <header><a href="#top" aria-label="DGX Studio, back to top"><img src="media/dgx-logo.png" alt="DGX"></a>
 <nav aria-label="Main"><a href="#work">Work</a><a href="#clients">Clients</a><a href="#process">Process</a><a href="#faq">FAQ</a><a class="btn hot" data-wa href="#">Get a test edit</a></nav></header>
@@ -25,6 +32,7 @@
 
 <section class="s" id="clients"><div class="orbiters"><div class="head"><h2>People who trust us with their footage</h2><p class="sub">Founders, creators, doctors and agencies. Together they reach more than a million followers.</p><div id="who" aria-hidden="true"></div></div><div id="sys" aria-hidden="true"><canvas id="gl3"></canvas></div></div><div class="cl" id="cl"></div></section>
 
+<div id="crash" aria-hidden="true"></div>
 <section class="s" id="process"><div class="route"><div class="pin"><h2>You record, we handle the edit</h2><p class="sub">Start with one clip. We cut it in our style, so you can judge the quality before you commit to anything.</p><a class="btn hot" data-wa href="#">Send us a clip</a></div>
 <ol class="steps" id="steps"><svg aria-hidden="true"><path fill="none" stroke="rgba(255,226,205,.2)" stroke-width="2" stroke-dasharray="2 9" stroke-linecap="round"/><path fill="none" stroke="#ff6a2b" stroke-width="2.5" stroke-linecap="round"/></svg><div class="probe" aria-hidden="true"></div>
 <li><h3>Send your raw files</h3><p>Phone or camera, both work. Talking heads, podcasts, B-roll, voice notes and screen recordings.</p></li>
@@ -50,4 +58,5 @@
 </main>
 <dialog id="lb"><div><b id="lbt"></b><button class="btn line" id="lbx">Close</button></div><video controls playsinline></video></dialog>
 <script src="assets/gsap.min.js"></script><script src="assets/ScrollTrigger.min.js"></script><script src="assets/lenis.min.js"></script><script src="app.js?v=10"></script>
+<script src="./comet.js?v=2"></script><script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script><script type="module" src="./fly.js?v=4"></script>
 </body></html>

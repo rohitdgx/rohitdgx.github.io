@@ -48,6 +48,7 @@ function pilot(o){const g=new T.Group(),sk=new T.MeshPhysicalMaterial({color:o.s
  add(g,new T.TorusGeometry(.2,.062,16,44),mats.steel,0,.47,0).rotation.x=PI/2;add(g,new T.TorusGeometry(.215,.03,12,44),ac,0,.41,0).rotation.x=PI/2;
  const bd=add(g,new T.BoxGeometry(.24,.15,.06),mats.gun,0,.14,.25);bd.rotation.x=-.08;ball(g,new T.MeshStandardMaterial({color:'#ffb060',emissive:'#ff6a1c',emissiveIntensity:2}),.028,-.06,.15,.285);ball(g,std('#9fd0ff',.2,0,{emissive:'#3a8cff',emissiveIntensity:1.4}),.028,.03,.15,.285);
  for(const s of[-1,1]){const st=limb(g,ac,.028,V(s*.17,.36,.2),V(s*.15,-.16,.27));st.castShadow=false}
+ for(const s of[-1,1]){limb(g,sm,.12,V(s*.15,-.22,0),V(s*.17,-.62,.05));limb(g,o.dark?mats.gold:mats.gun,.115,V(s*.17,-.76,.05),V(s*.18,-.8,.15))}
  // head
  const h=new T.Group();h.position.set(0,.52,0);g.add(h);limb(h,sk,.115,V(0,-.06,0),V(0,.1,0));
  const k=new T.Group();k.position.y=.42;h.add(k);
@@ -104,22 +105,22 @@ export function build(renderer,logo){
  // canopy glass
  const glass=(side,k)=>new T.ShaderMaterial({transparent:true,depthWrite:false,side,uniforms:{k:{value:k}},vertexShader:'varying vec3 n,v,l;void main(){vec4 p=modelViewMatrix*vec4(position,1.);n=normalize(normalMatrix*normal);v=normalize(-p.xyz);l=position;gl_Position=projectionMatrix*p;}',
   fragmentShader:'varying vec3 n,v,l;uniform float k;void main(){vec3 N=normalize(n);float d=abs(dot(N,normalize(v)));float f=pow(1.-d,2.6);vec3 h=normalize(normalize(vec3(-.75,1.05,.35))+normalize(v));float s=pow(max(dot(N,h),0.),420.)*1.1;vec3 r=reflect(-normalize(v),N);float w=smoothstep(.06,.0,abs(r.x*.8+r.y*.6-.80))*smoothstep(-.1,.7,r.y)*.20+smoothstep(.02,.0,abs(r.x*.8+r.y*.6-.66))*smoothstep(-.1,.7,r.y)*.14;vec3 c=mix(vec3(.55,.75,1.),vec3(1.,.72,.5),smoothstep(-.2,.9,-N.x));float a=(f*.75+.035)*k+(w+s)*step(.5,k);gl_FragColor=vec4(c*(f*.9+.05)*k+vec3(w+s)*step(.5,k),clamp(a,0.,1.));}',premultipliedAlpha:true,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor});
- const dg=new T.SphereGeometry(1,96,48,0,PI*2,0,PI/2);for(const[s,k,o]of[[T.BackSide,.45,1],[T.FrontSide,1,5]]){const d=new T.Mesh(dg,glass(s,k));d.position.set(cx,1.07,0);d.scale.set(1.62,1.66,.95);d.renderOrder=o;ship.add(d)}
+ const dome=[],dg=new T.SphereGeometry(1,96,48,0,PI*2,0,PI/2);for(const[s,k,o]of[[T.BackSide,.45,1],[T.FrontSide,1,5]]){const d=new T.Mesh(dg,glass(s,k));d.position.set(cx,1.07,0);d.scale.set(1.62,1.66,.95);d.renderOrder=o;ship.add(d);dome.push(d)}
  // flame
  const fm=new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,uniforms:{t:{value:0},p:{value:1}},vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
   fragmentShader:`varying vec2 u;uniform float t,p;float h(vec2 a){return fract(sin(dot(a,vec2(12.98,78.2)))*43758.5);}float n(vec2 a){vec2 i=floor(a),f=fract(a);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
   void main(){float x=1.-u.x,y=(u.y-.5)*2.;float w=n(vec2(x*5.-t*9.,y*2.5))*.6+n(vec2(x*12.-t*17.,y*6.))*.4;float L=.42+.5*p;float q=x/L;float wd=mix(.34,.05,clamp(q,0.,1.))*(1.+(w-.5)*.7*q);float b=smoothstep(wd,wd*.15,abs(y));b*=smoothstep(1.,.25,q+(w-.5)*.45);float core=smoothstep(wd*.5,0.,abs(y))*smoothstep(.62,.0,q);
   float dia=.75+.25*cos(q*26.);vec3 c=mix(vec3(1.,.16,.02),vec3(1.,.52,.12),b)*b*1.25+vec3(1.,.93,.75)*core*1.3*dia;float g=exp(-abs(y)*4.2)*exp(-q*2.6)*.34;c+=vec3(1.,.32,.08)*g;c*=smoothstep(1.,.75,x)*smoothstep(1.,.7,abs(y));gl_FragColor=vec4(c,clamp(core*.9+b*.25,0.,1.));}`});
  const fl=new T.Mesh(new T.PlaneGeometry(4.6,2.6),fm);fl.position.set(-2.92-2.3,0,0);fl.renderOrder=3;ship.add(fl);
- return{sc,cam,ship,P,fl,fm,wings:[w1,w2],dish:dh,glow}}
-export {T,V,cl,mix};
+ return{sc,cam,ship,P,dome,fl,fm,wings:[w1,w2],dish:dh,glow}}
+export {T,V,cl,mix,shell,rad,wing,solarTex,mats,add,limb,paint};
 // Join every part that never moves on its own into one mesh per material: far fewer draw calls.
 function bake(root,keep=[]){root.updateMatrixWorld(true);const inv=root.matrixWorld.clone().invert(),B=new Map(),gone=[];
  (function walk(o){for(const c of o.children){if(keep.includes(c))continue;if(c.isMesh&&!c.isInstancedMesh&&!c.material.isShaderMaterial&&!c.material.map&&!c.material.transparent){const k=c.material.uuid+(c.castShadow?1:0);if(!B.has(k))B.set(k,{m:c.material,s:c.castShadow,l:[]});let g=c.geometry.index?c.geometry.toNonIndexed():c.geometry.clone();g.applyMatrix4(inv.clone().multiply(c.matrixWorld));if(inv.clone().multiply(c.matrixWorld).determinant()<0)console.warn('flipped');B.get(k).l.push(g);gone.push(c)}walk(c)}})(root);
  for(const c of gone)if(!c.children.length)c.removeFromParent();else c.geometry=new T.BufferGeometry();
  for(const{m,s,l}of B.values()){const n=l.reduce((a,g)=>a+g.attributes.position.count,0),P=new Float32Array(n*3),N=new Float32Array(n*3);let o=0;for(const g of l){P.set(g.attributes.position.array,o);N.set(g.attributes.normal.array,o);o+=g.attributes.position.count*3}const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(P,3));g.setAttribute('normal',new T.BufferAttribute(N,3));const q=new T.Mesh(g,m);q.castShadow=s;q.receiveShadow=true;root.add(q)}}
 export function optimise(S){for(const p of S.P){for(const e of p.eyes){bake(e.e,[e.lid])}for(const a of[p.L,p.R]){bake(a.Hn);bake(a.E,[a.Hn]);bake(a.S,[a.E])}bake(p.h,p.eyes.map(e=>e.e));bake(p.g,[p.h,p.L.S,p.R.S])}
- bake(S.dish);S.wings.forEach(w=>bake(w));bake(S.ship,[...S.P.map(p=>p.g),...S.wings,S.dish,S.fl,S.glow]);return S}
+ bake(S.dish);S.wings.forEach(w=>bake(w));bake(S.ship,[...S.P.map(p=>p.g),...S.wings,S.dish,S.fl,S.glow,...S.dome]);return S}
 
 /* ---------- pose ---------- */
 export function pose(S,t,o){ // o: yaw,pitch,roll,power
