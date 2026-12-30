@@ -1,13 +1,13 @@
 // The ship follows the page: positions are keyed to scroll, then smoothed so it always glides.
-import {T,build,pose,cl,mix} from './ship.js';
+import {T,build,pose,optimise,cl,mix} from './ship.js?v=3';
 const calm=matchMedia('(prefers-reduced-motion: reduce)').matches,$=s=>document.querySelector(s);
 if(!calm)(async()=>{
  await Promise.all([document.fonts.load('800 100px Archivo'),new Promise(r=>document.readyState==='complete'?r():addEventListener('load',r,{once:true}))]);
  const logo=new Image;logo.src='media/dgx-logo.png';await logo.decode().catch(()=>{});
  const cv=document.createElement('canvas');cv.id='ship';cv.setAttribute('aria-hidden','true');document.body.append(cv);
  let r;try{r=new T.WebGLRenderer({canvas:cv,alpha:true,antialias:true,powerPreference:'high-performance'})}catch(e){cv.remove();return}
- r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.05;r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap;
- const S=build(r,logo.naturalWidth?logo:null),A=1.45;let W,H,cw,ch,keys=[],q=1;
+ r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.05;r.shadowMap.enabled=true;r.shadowMap.autoUpdate=false;r.shadowMap.needsUpdate=true;r.shadowMap.type=T.PCFSoftShadowMap;
+ const S=optimise(build(r,logo.naturalWidth?logo:null)),A=1.45;let W,H,cw,ch,keys=[],q=1;
  const top=s=>{const e=$(s);return e?e.getBoundingClientRect().top+scrollY:0};
  // k: [scroll, x, y, width, yaw, jump]   x/y are the ship's centre in screen fractions, width is a fraction of the screen
  function path(){const L=$('#voyage').offsetHeight-H,v=p=>L*p/3.3,mob=W<=760||(W<=1200&&W/H<=1.65),K=[];const add=(y,x,yy,s,w=-.35,j=0)=>K.push([y,x,yy,s,w,j]);
@@ -18,9 +18,9 @@ if(!calm)(async()=>{
   if(mob){add(c+H*.05,.28,.91,.42,-.35);add(c+H*.2,.34,.91,.42,-.3);add(c+H*.75,1.6,.2,.5,-.5);add(en-H*.9,1.6,.6,.6);add(en-H*.9,-.7,.5,.8,-.2,1);add(mx,.5,.66,.86,-.35)}
   else{add(c+H*.02,.20,.88,.27,-.38);add(c+H*.12,.22,.88,.27,-.34);add(c+H*.75,1.45,.5,.45,-.6);add(pr-H*.25,1.45,.5,.45);add(pr-H*.25,-.4,.6,.4,-.2,1);add(pr+H*.3,.16,.86,.29,-.38);add(pr+$('#process').offsetHeight-H*1.1,.26,.86,.29,-.28);add(fq-H*.75,1.45,.3,.5,-.6);add(fq-H*.55,1.45,.3,.5);add(fq-H*.55,-.4,.4,.4,-.2,1);add(fq+H*.02,.19,.62,.33,-.38);add(fq+H*.15,.21,.60,.33,-.34);add(en-H*.45,1.5,.2,.6,-.6);add(en-H*.45,-.45,.3,.7,-.2,1);add(mx,.5,.815,.43,-.34)}
   K.sort((a,b)=>a[0]-b[0]||a[5]-b[5]);keys=K}
- let hi=false;function size(){W=innerWidth;H=innerHeight;raster();path()}
+ let hi=false,sf=0;function size(){W=innerWidth;H=innerHeight;raster();path()}
  function raster(){const mobile=W<=760;cw=Math.round(Math.min(W*(mobile?(hi?1.35:.8):(hi?1.02:.5)),2600));ch=Math.round(cw/A);cv.style.width=cw+'px';cv.style.height=ch+'px';
-  const d=Math.min(devicePixelRatio||1,2)*q,px=cw*d,maxPx=hi?2600:2000;r.setPixelRatio(d*Math.min(1,maxPx/px));r.setSize(cw,ch,false)}
+  const d=Math.min(devicePixelRatio||1,2)*q,px=cw*d,maxPx=hi?2400:1800;r.setPixelRatio(d*Math.min(1,maxPx/px));r.setSize(cw,ch,false)}
  let lw=0,lh=0;addEventListener('resize',()=>{if(innerWidth!==lw||Math.abs(innerHeight-lh)>120){lw=innerWidth;lh=innerHeight;size()}});lw=innerWidth;lh=innerHeight;size();new ResizeObserver(()=>path()).observe(document.body);
  const spin=y=>{const L=($('#voyage').offsetHeight-H)/3.3,f=(a,b)=>{const t=cl((y/L-a)/(b-a));return t*t*(3-2*t)};return 6.28318*(f(1.18,1.52)+f(2.18,2.5))};let roll=0;
  function at(y){let i=0,j=0;while(i<keys.length-1&&keys[i+1][0]<=y){i++;if(keys[i][5])j++}const a=keys[i],b=keys[i+1];if(!b||b[5])return{x:a[1],y:a[2],s:a[3],w:a[4],j};let t=cl((y-a[0])/(b[0]-a[0]||1));t=t*t*(3-2*t);return{x:mix(a[1],b[1],t),y:mix(a[2],b[2],t),s:mix(a[3],b[3],t),w:mix(a[4],b[4],t),j}}
@@ -34,9 +34,9 @@ if(!calm)(async()=>{
   roll=mix(roll,spin(sc),1-Math.exp(-dt/140));const t=now/1000,sW=c.s*W,on=c.x*W+sW*.6>0&&c.x*W-sW*.6<W;
   const want=hi?c.s>(W<=760?.82:.52):c.s>(W<=760?.9:.58);if(want!==hi){hi=want;raster()}
   if(on){if(!vis){vis=true;cv.style.visibility='visible'}const z=sW/cw,bob=Math.sin(t*1.3)*Math.min(9,sW*.012);cv.style.transform=`translate3d(${c.x*W-cw/2}px,${c.y*H-ch/2+bob}px,0) scale(${z})`;
-   pose(S,t,{yaw:c.w+cl(c.vx*6,-.25,.35),pitch:cl(-c.vy*13*(H/W),-.38,.38)+.045,roll:cl(c.vx*9,-.32,.32)+.07+roll,power:pw});r.render(S.sc,S.cam);
-   if(now-T0>2500){slow=mix(slow,dt,.05);if(++n>80&&slow>21&&q>.5){q-=.17;n=0;if(q<.7){r.shadowMap.autoUpdate=false}size()}}}
+   pose(S,t,{yaw:c.w+cl(c.vx*6,-.25,.35),pitch:cl(-c.vy*13*(H/W),-.38,.38)+.045,roll:cl(c.vx*9,-.32,.32)+.07+roll,power:pw});if(q>.6&&++sf%4===0)r.shadowMap.needsUpdate=true;r.render(S.sc,S.cam);
+   if(now-T0>2500){slow=mix(slow,dt,.05);if(++n>80&&slow>21&&q>.5){q-=.17;n=0;size()}}}
   else if(vis){vis=false;cv.style.visibility='hidden'}
   requestAnimationFrame(frame)}
- requestAnimationFrame(frame);window.dgxShip={c,q:()=>q,at}
+ requestAnimationFrame(frame);window.dgxShip={info:r.info,c,q:()=>q,at}
 })();

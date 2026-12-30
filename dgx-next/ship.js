@@ -7,8 +7,8 @@ const std=(c,r=.45,m=0,o={})=>new T.MeshStandardMaterial({color:c,roughness:r,me
 const paint=(c,r=.3)=>new T.MeshPhysicalMaterial({color:c,roughness:r,metalness:0,clearcoat:1,clearcoatRoughness:.12});
 const mats={dark:paint('#17181d',.35),ember:paint('#ff5a1c',.32),steel:std('#c9ccd4',.24,1),gun:std('#3a3d46',.35,.9),gold:std('#e0a04a',.26,1),tub:std('#0d0e12',.8),suit:std('#eceaf0',.72),suitD:std('#2a2d36',.7),black:std('#121216',.5)};
 const add=(p,g,m,x=0,y=0,z=0,cast=true)=>{const o=new T.Mesh(g,m);o.position.set(x,y,z);o.castShadow=cast;o.receiveShadow=true;p.add(o);return o};
-const ball=(p,m,r,x,y,z,sx=1,sy=1,sz=1,q=28)=>{const o=add(p,new T.SphereGeometry(r,q,q*.7|0),m,x,y,z);o.scale.set(sx,sy,sz);return o};
-const limb=(p,m,r,a,b)=>{const d=b.clone().sub(a),o=add(p,new T.CapsuleGeometry(r,d.length(),8,18),m);o.position.copy(a).addScaledVector(d,.5);o.quaternion.setFromUnitVectors(V(0,1,0),d.normalize());return o};
+const ball=(p,m,r,x,y,z,sx=1,sy=1,sz=1,q=18)=>{const o=add(p,new T.SphereGeometry(r,q,q*.7|0),m,x,y,z);o.scale.set(sx,sy,sz);return o};
+const limb=(p,m,r,a,b)=>{const d=b.clone().sub(a),o=add(p,new T.CapsuleGeometry(r,d.length(),r>.05?5:2,r>.05?14:7),m);o.position.copy(a).addScaledVector(d,.5);o.quaternion.setFromUnitVectors(V(0,1,0),d.normalize());return o};
 
 /* ---------- hull ---------- */
 const prof=[[-2.55,.60],[-2.3,.76],[-1.9,.92],[-1.4,1.04],[-.8,1.11],[-.1,1.14],[.6,1.11],[1.2,1.01],[1.8,.83],[2.3,.60],[2.75,.33],[3.02,.12],[3.12,.001]];
@@ -62,7 +62,7 @@ function pilot(o){const g=new T.Group(),sk=new T.MeshPhysicalMaterial({color:o.s
  const curveOn=(shape,m,z)=>{const g0=new T.ShapeGeometry(shape,20),p=g0.attributes.position;for(let i=0;i<p.count;i++)p.setZ(i,-(p.getX(i)**2)*1.5+p.getY(i)*.28);g0.computeVertexNormals();const q=new T.Mesh(g0,m);q.position.set(0,-.142,z+.042);k.add(q);return q};
  curveOn(sh,std('#5a1418',.5,0,{side:2}),.313);const te=new T.Shape();te.moveTo(-.098,-.007);te.quadraticCurveTo(0,-.036,.098,-.007);te.quadraticCurveTo(.08,-.045,0,-.062);te.quadraticCurveTo(-.08,-.045,-.098,-.007);curveOn(te,std('#fff',.25,0,{side:2}),.318);
  // hair: overlapping locks on the scalp
- const N=o.locks,geo=new T.SphereGeometry(1,16,12),im=new T.InstancedMesh(geo,hm,N),M=new T.Matrix4,Q=new T.Quaternion;let n=0;
+ const N=o.locks,geo=new T.SphereGeometry(1,10,7),im=new T.InstancedMesh(geo,hm,N),M=new T.Matrix4,Q=new T.Quaternion;let n=0;
  for(let i=0;i<N*3&&n<N;i++){const y=1-(i+.5)/(N*3)*1.5,r=Math.sqrt(Math.max(0,1-y*y)),a=i*2.39996,x=Math.cos(a)*r,z=Math.sin(a)*r,front=z>.0?.50+z*.18:(z>-.35?.12:-.42);if(y<front)continue;
   const d=V(x,y,z).normalize(),j=Math.sin(i*12.9898)*43758.5453,f=j-Math.floor(j);const p=d.clone().multiplyScalar(.365+o.vol*(.5+.5*f)*(y*.6+.4));p.y+=.02;p.z*=.95;
   const w=o.style==='curly'?V(Math.sin(i*2.1),.2,Math.cos(i*1.7)):V(.75,.42-z*.2,-.55+z*.25);w.addScaledVector(d,-w.dot(d)*(o.style==='curly'?.4:.72)).normalize();Q.setFromUnitVectors(V(0,1,0),w);
@@ -113,6 +113,13 @@ export function build(renderer,logo){
  const fl=new T.Mesh(new T.PlaneGeometry(4.6,2.6),fm);fl.position.set(-2.92-2.3,0,0);fl.renderOrder=3;ship.add(fl);
  return{sc,cam,ship,P,fl,fm,wings:[w1,w2],dish:dh,glow}}
 export {T,V,cl,mix};
+// Join every part that never moves on its own into one mesh per material: far fewer draw calls.
+function bake(root,keep=[]){root.updateMatrixWorld(true);const inv=root.matrixWorld.clone().invert(),B=new Map(),gone=[];
+ (function walk(o){for(const c of o.children){if(keep.includes(c))continue;if(c.isMesh&&!c.isInstancedMesh&&!c.material.isShaderMaterial&&!c.material.map&&!c.material.transparent){const k=c.material.uuid+(c.castShadow?1:0);if(!B.has(k))B.set(k,{m:c.material,s:c.castShadow,l:[]});let g=c.geometry.index?c.geometry.toNonIndexed():c.geometry.clone();g.applyMatrix4(inv.clone().multiply(c.matrixWorld));if(inv.clone().multiply(c.matrixWorld).determinant()<0)console.warn('flipped');B.get(k).l.push(g);gone.push(c)}walk(c)}})(root);
+ for(const c of gone)if(!c.children.length)c.removeFromParent();else c.geometry=new T.BufferGeometry();
+ for(const{m,s,l}of B.values()){const n=l.reduce((a,g)=>a+g.attributes.position.count,0),P=new Float32Array(n*3),N=new Float32Array(n*3);let o=0;for(const g of l){P.set(g.attributes.position.array,o);N.set(g.attributes.normal.array,o);o+=g.attributes.position.count*3}const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(P,3));g.setAttribute('normal',new T.BufferAttribute(N,3));const q=new T.Mesh(g,m);q.castShadow=s;q.receiveShadow=true;root.add(q)}}
+export function optimise(S){for(const p of S.P){for(const e of p.eyes){bake(e.e,[e.lid])}for(const a of[p.L,p.R]){bake(a.Hn);bake(a.E,[a.Hn]);bake(a.S,[a.E])}bake(p.h,p.eyes.map(e=>e.e));bake(p.g,[p.h,p.L.S,p.R.S])}
+ bake(S.dish);S.wings.forEach(w=>bake(w));bake(S.ship,[...S.P.map(p=>p.g),...S.wings,S.dish,S.fl,S.glow]);return S}
 
 /* ---------- pose ---------- */
 export function pose(S,t,o){ // o: yaw,pitch,roll,power
