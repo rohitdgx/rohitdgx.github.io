@@ -117,3 +117,8 @@ dialog video{max-width:92vw;max-height:80vh;border-radius:18px;background:#000}d
 dialog .snd{position:static;margin-left:auto}
 @media(max-width:760px){.sat q{width:22px;height:22px}.sat q svg{width:12px;height:12px}.w .snd{top:8px;right:8px;padding:0 12px 0 10px;font-size:13px}}
 @media(max-width:760px){dialog{width:92vw}dialog video{width:100%;max-width:100%}dialog div{gap:8px}dialog .btn{min-height:44px;padding:0 16px;font-size:14px}dialog b{line-height:1.3;font-size:15px}}
+
+@media(min-width:761px) and (max-width:1200px) and (max-aspect-ratio:33/20){
+ #c0{top:96px;width:auto;right:var(--pad)}#c0 h1{font-size:clamp(44px,7vw,68px)}#c0 .sub{margin:14px 0 18px;max-width:60ch}
+ .stop,.stop.r{left:var(--pad);right:var(--pad);width:auto;top:92px}.stop h2{font-size:clamp(38px,5vw,52px)}.stop .sub{margin:10px 0 12px}
+}
