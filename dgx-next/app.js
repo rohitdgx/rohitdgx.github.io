@@ -57,13 +57,13 @@ function drawStars(dt){s2.clearRect(0,0,SW,SH);const v=.00001*dt+warp*dt*.000016
 
 /* ---------- voyage ---------- */
 const stage=$('#stage'),PL=Planets($('#gl'),[0,1,2].map(i=>`assets/planet-${i}.jpg`)),P2=Planets($('#gl2'),['assets/planet-0.jpg']);
-const sats=['stoic-talking-head','agency-results-reel','creator-hook-reel','apple-ui-finance','brand-ad','creator-explainer','finance-story','split-screen-mg','ai-short','local-business-ui','faceless-doc','creator-tips'].map((n,i,a)=>{const e=document.createElement('div');e.className='sat';e.innerHTML=`<img src="assets/l-${n}.jpg" alt=""><video muted loop playsinline preload="none" poster="assets/l-${n}.jpg"></video><i></i>`;$('#orbit').append(e);return{e,v:$('video',e),d:$('i',e),n,a:i/a.length*Math.PI*2,on:0}});
+const sats=['real-estate','creator-hook-reel','apple-ui-finance','creator-yt-intro','brand-ad','realestate-talk','split-screen-mg','agency-results-reel','creator-tips','kinetic-promo','stoic-talking-head','local-business-ui'].map((n,i,a)=>{const e=document.createElement('div');e.className='sat';e.innerHTML=`<img src="assets/l-${n}.jpg" alt=""><video muted loop playsinline preload="none" poster="assets/l-${n}.jpg"></video><i></i>`;$('#orbit').append(e);return{e,v:$('video',e),d:$('i',e),n,a:-.85-i/a.length*Math.PI*2,on:0}});
 const c0=$('#c0'),stops=$$('.stop'),devs=$$('.dev');let W,H,mob,cw,ch;
 const play=(v,on)=>{if(on&&v.paused){if(!v.src)v.src=v.dataset.src;const p=v.play();p&&p.catch(()=>{})}else if(!on&&!v.paused)v.pause()};
 sats.forEach(s=>s.v.dataset.src=`assets/l-${s.n}.mp4`);
 function size(){starSize();W=stage.clientWidth;H=stage.clientHeight;mob=W<=760;PL&&PL.size();P2&&P2.size();
  ch=mob?Math.min(W*.42,H*.2):Math.min(H*.32,W*.21);cw=ch*9/16;sats.forEach(s=>{s.e.style.width=cw+'px';s.e.style.height=ch+'px';s.e.style.borderRadius=cw*.11+'px'});
- devs.forEach((d,i)=>{let w,h;if(i===0){h=mob?H*.52:Math.min(H*.74,W*.5);w=h*9/16}else{w=mob?W*.88:Math.min(W*.47,H*.98);h=w*9/16}d.w=w;d.h=h;d.style.width=w+'px';d.style.height=h+'px'});path()}
+ devs.forEach((d,i)=>{let w,h;if(!d.classList.contains('wide')){h=mob?H*.52:Math.min(H*.74,W*.5);w=h*9/16}else{w=mob?W*.88:Math.min(W*.47,H*.98);h=w*9/16}d.w=w;d.h=h;d.style.width=w+'px';d.style.height=h+'px'});path()}
 let mx=0,my=0,tx=0,ty=0;if(fine)addEventListener('pointermove',e=>{tx=e.clientX/innerWidth*2-1;ty=e.clientY/innerHeight*2-1},{passive:true});
 const st={p:0},END=3.3;let live=true;
 if(!calm)gsap.to(st,{p:END,ease:'none',scrollTrigger:{trigger:'#voyage',start:'top top',end:'bottom bottom',scrub:.5}});
@@ -92,7 +92,7 @@ function voyage(t){
  const h=k(p,[[.08,0],[.5,1]]);c0.style.opacity=1-h;c0.style.visibility=h>=1?'hidden':'visible';c0.style.transform=mob?`translateY(${-h*60}px)`:`translateY(calc(-50% - ${h*110}px))`;
  stops.forEach((s,i)=>{const q=p-(i+1),a=k(q,[[i?-.42:-.24,0],[i?-.14:-.02,1],[.2,1],[.42,i===2?1:0]]),y=k(q,[[-.36,90],[-.08,0],[.2,0],[.45,i===2?0:-90]]);s.style.visibility=a>.01?'visible':'hidden';s.style.opacity=a;s.style.transform=mob?`translateY(${y*.6}px)`:`translateY(calc(-50% + ${y}px))`;
   const d=devs[i],z=k(q,[[-.8,.05],[-.06,1],[.22,1.06],[.62,i===2?1.06:4.2]]),o=k(q,[[-.8,0],[-.62,1],[.36,1],[.56,i===2?1:0]]),side=i===1?-1:1;d.style.visibility=o>.01?'visible':'hidden';
-  if(o>.01){const x0=mob?W/2:W*(i===1?.285:.715),y0=mob?H*(i===0?.70:.64):H*.51,dx=mix(W*.5,x0,cl(z)),dy=mix(H*.45,y0,cl(z)),far=cl(z-1.06,0,4);
+  if(o>.01){const x0=mob?W/2:W*(i===1?.285:.715),y0=mob?H*(i===2?.70:.64):H*.51,dx=mix(W*.5,x0,cl(z)),dy=mix(H*.45,y0,cl(z)),far=cl(z-1.06,0,4);
    d.style.opacity=o;d.style.transform=`translate3d(${dx-d.w/2+side*far*W*.22-mx*18}px,${dy-d.h/2+Math.sin(t*.8+i)*7-my*14}px,0) perspective(1400px) scale(${z}) rotateY(${-side*(mob?9:17)+mx*7+(1-cl(z))*side*50}deg) rotateX(${4-my*6}deg) rotateZ(${side*2.5}deg)`}
   play($('video',d),live&&o>.3)});
  warp=mix(warp,Math.abs(vel)*.9,.12)}
@@ -106,22 +106,20 @@ function frame(now){const dt=Math.min(50,now-last||16);last=now;const y=scrollY;
  if(!calm)requestAnimationFrame(frame)}
 
 /* ---------- work ---------- */
-const works=`stoic-talking-head|Talking head reel|Kinetic captions|v|talk
+const works=`real-estate|Luxury real estate tour|Speed ramps, sound design|h|ads
+stoic-talking-head|Talking head reel|Kinetic captions|v|talk
 ford-dealer-reel|Car dealership reel|On location, captions|v|talk
-cinematic-story|Cinematic story|Story and sound design|h|docs
 apple-ui-finance|Fintech UI reel|Apple-style UI motion|v|saas
 agency-results-reel|Agency results reel|Motion graphics, stats|v|ads
 saas-launch|SaaS product launch|Launch film|h|saas
-finance-story|Finance documentary|Documentary story|v|docs
 creator-hook-reel|Creator hook reel|Talking head, motion|v|talk
 flight-app-promo|Flight app promo|App launch|h|saas
 kinetic-promo|Kinetic promo|Kinetic text|v|ads
 split-screen-mg|Split-screen reel|Motion graphics|v|talk
 founder-talk|Founder story|Talking head, captions|h|talk
-creator-yt-intro|YouTube creator intro|Talking head, graphics|v|docs
+creator-yt-intro|YouTube creator intro|Talking head, graphics|v|talk
 local-business-ui|Local business explainer|UI motion|v|saas
 payments-launch|Payments product film|Fintech motion|h|saas
-faceless-doc|Faceless doc|Documentary, sound|v|docs
 creator-explainer|Creator explainer|Talking head, graphics|v|talk
 app-promo|App promo|UI animation|v|saas
 ai-tools|AI tools explainer|Motion graphics|h|saas
@@ -130,10 +128,9 @@ creator-tips|Creator tips reel|3D motion|v|talk
 realestate-talk|Real estate, Dubai|Agent content|v|talk
 ui-motion|UI motion promo|SaaS motion|h|saas
 app-promo-2|App launch|Vertical UI motion|v|saas
-ai-short|2D animation short|Animated story|v|ads
 ai-launch|AI brand launch|Brand motion|h|saas
 ui-pinterest|App UI walkthrough|UI animation|h|saas`.split('\n').map(l=>l.split('|'));
-const cats=[['all','All'],['talk','Talking head'],['saas','SaaS and UI'],['ads','Ads and promo'],['docs','Stories']];let cat='all',all=false;const lb=$('#lb'),lv=$('#lb video');
+const cats=[['all','All'],['talk','Talking head'],['saas','SaaS and UI'],['ads','Ads and promo']];let cat='all',all=false;const lb=$('#lb'),lv=$('#lb video');
 cats.forEach(([id,n])=>{const b=document.createElement('button');b.textContent=n;b.dataset.c=id;b.onclick=()=>pick(id);$('#chips').append(b)});
 function pick(c){cat=c;all=false;draw()}
 function draw(){$$('#chips button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===cat));const L=works.filter(w=>cat==='all'||w[4]===cat),S=all?L:L.slice(0,12);$('#grid').replaceChildren(...S.map(w=>{const b=document.createElement('button');b.className='w';b.style.setProperty('--ar',w[3]==='v'?.62:1.7);b.setAttribute('aria-label','Watch '+w[1]+' with sound');b.innerHTML=`<img src="${M+w[0]}.jpg" alt="" loading="lazy"><span>${w[1]}<small>${w[2]}</small></span>`;let v;
