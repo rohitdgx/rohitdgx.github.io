@@ -170,9 +170,9 @@ meteoric.boost|Meteoric Boost|Agency partner|Personal branding studio for the to
 mohddish_m|Mohddish|Creative director|Creative direction and films at Meteoric Boost.|client-mohddish.jpg`.split('\n').map(l=>{const[h,n,f,d,a]=l.split('|'),x=h.startsWith('x:');return`<a href="https://${x?'x.com/'+h.slice(2):'www.instagram.com/'+h+'/'}" target="_blank" rel="noopener"><div class="av">${a.includes('.')?`<img src="${M+a}" alt="" loading="lazy">`:a}</div><h3>${n}</h3><b>${f}</b><p>${d}</p></a>`}).join('');
 
 /* ---------- client system: discs orbiting a planet in 3D, drag to spin ---------- */
-const sys=$('#sys'),P3=Planets($('#gl3'),['assets/planet-2.jpg']),who=$('#who');let sW,sH,yaw=.4,pit=-.22,vy=0,liveS=false,drag=null,hov=null,front=null;
+const sys=$('#sys'),P3=Planets($('#gl3'),['assets/planet-2.jpg']),who=$('#who');let sW,sH,yaw=0.94,pit=-.22,vy=0,liveS=false,drag=null,hov=null,front=null;
 const discs=$$('#cl a').map((a,i,L)=>{const e=document.createElement('a');e.className='disc';e.href=a.href;e.target='_blank';e.rel='noopener';e.tabIndex=-1;e.draggable=false;const f=$('.av',a).innerHTML.replace('loading="lazy"','draggable="false"');e.innerHTML=`<s></s><s></s><s></s><s></s><u>${f}</u>`;
- const y=1-(i+.5)/L.length*2,rr=Math.sqrt(1-y*y),t=i*2.39996;sys.append(e);e.onpointerenter=()=>{if(fine)hov=e};e.onpointerleave=()=>{hov=null};e.onclick=v=>{if(drag&&drag.m>6||moved)v.preventDefault()};
+ /* Moksh takes the front spot */i=i===3?9:i===9?3:i;const y=1-(i+.5)/L.length*2,rr=Math.sqrt(1-y*y),t=i*2.39996;sys.append(e);e.onpointerenter=()=>{if(fine)hov=e};e.onpointerleave=()=>{hov=null};e.onclick=v=>{if(drag&&drag.m>6||moved)v.preventDefault()};
  return{e,n:$('h3',a).textContent,f:$('b',a).textContent,x:Math.cos(t)*rr,y:y*.8,z:Math.sin(t)*rr}});
 let moved=false;
 sys.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,m:0};moved=false});
