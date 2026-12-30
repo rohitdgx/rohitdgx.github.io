@@ -101,6 +101,7 @@ new IntersectionObserver(e=>{live=e[0].isIntersecting;if(!live){sats.forEach(s=>
 new IntersectionObserver(e=>live2=e[0].isIntersecting).observe($('#contact'));
 function frame(now){const dt=Math.min(50,now-last||16);last=now;const y=scrollY;vel=mix(vel,(y-lastY)/dt*4,.2);lastY=y;drift=0;const t=now/1000+20;
  if(!live)warp=mix(warp,Math.abs(vel)*.35,.1);drawStars(dt);if(live)voyage(t);
+ if(liveS||calm)system(t,dt);
  if(live2&&P2){const w=$('#gl2').clientWidth,h=$('#gl2').clientHeight,b=$('#contact').getBoundingClientRect(),q=cl(1-b.top/innerHeight,0,1.2),r=Math.max(w*.62,h*.55);P2.clear();P2.draw(0,w/2,h*.70+r+(1-Math.min(1,q))*160,r,{rot:t*.004+.2,tilt:.12,L:[0,.95,.42],rim:EM,al:1})}
  if(!calm)requestAnimationFrame(frame)}
 
@@ -145,24 +146,43 @@ $('#more').onclick=()=>{all=true;draw()};$('#lbx').onclick=()=>lb.close();lb.onc
 $('#cl').innerHTML=`daviefogarty|Davie Fogarty|515K followers|Shark Tank Australia judge and founder of The Oodie.|client-davie.jpg
 manavpod|Manav Golecha|204K followers|Host of The Manav Podcast on AI, tech and funding.|client-manav.jpg
 drmayankofficial|Dr Mayank Singh|161K followers|Hair transplant surgeon, founder of Crown Hair Transplantation.|client-mayank.jpg
-moksh.vasant|Moksh Vasant|138K followers|Founder and CEO of Meteoric Boost.|MV
+moksh.vasant|Moksh Vasant|138K followers|Founder and CEO of Meteoric Boost.|client-moksh.jpg
 jasonfladlien|Jason Fladlien|136K followers|Entrepreneur behind $1B+ in sales, author of One To Many.|client-jason.jpg
 x:AnthonyEclipse|Eclipse|69.4K on X|Ex-firefighter who built an 8-figure ecom business.|client-eclipse.jpg
 imzispoms|Zispoms|200K+ across socials|New York football creator.|client-zispoms.jpg
 shauryakajaria|Shaurya Kajaria|400M+ game downloads|Scaling Funcell Games, the studio behind Pawn to Don.|SK
 theempirelabs|Empire Lab|25K followers|Video content agency across the UAE and North America.|client-empirelabs.jpg
 vaidant.jain|Vaidant Jain|24.9K followers|Entrepreneur and founder of Fries Media.|client-vaidant.jpg
-meteoric.boost|Meteoric Boost|Agency partner|Personal branding studio for the top 0.1% of founders.|MB
-mohddish_m|Mohddish|Creative director|Creative direction and films at Meteoric Boost.|M`.split('\n').map(l=>{const[h,n,f,d,a]=l.split('|'),x=h.startsWith('x:');return`<a href="https://${x?'x.com/'+h.slice(2):'www.instagram.com/'+h+'/'}" target="_blank" rel="noopener"><div class="av">${a.includes('.')?`<img src="${M+a}" alt="" loading="lazy">`:a}</div><h3>${n}</h3><b>${f}</b><p>${d}</p></a>`}).join('');
+meteoric.boost|Meteoric Boost|Agency partner|Personal branding studio for the top 0.1% of founders.|client-meteoric.jpg
+mohddish_m|Mohddish|Creative director|Creative direction and films at Meteoric Boost.|client-mohddish.jpg`.split('\n').map(l=>{const[h,n,f,d,a]=l.split('|'),x=h.startsWith('x:');return`<a href="https://${x?'x.com/'+h.slice(2):'www.instagram.com/'+h+'/'}" target="_blank" rel="noopener"><div class="av">${a.includes('.')?`<img src="${M+a}" alt="" loading="lazy">`:a}</div><h3>${n}</h3><b>${f}</b><p>${d}</p></a>`}).join('');
+
+/* ---------- client system: discs orbiting a planet in 3D, drag to spin ---------- */
+const sys=$('#sys'),P3=Planets($('#gl3'),['assets/planet-2.jpg']),who=$('#who');let sW,sH,yaw=.4,pit=-.22,vy=0,liveS=false,drag=null,hov=null,front=null;
+const discs=$$('#cl a').map((a,i,L)=>{const e=document.createElement('a');e.className='disc';e.href=a.href;e.target='_blank';e.rel='noopener';e.tabIndex=-1;e.draggable=false;const f=$('.av',a).innerHTML.replace('loading="lazy"','draggable="false"');e.innerHTML=`<s></s><s></s><s></s><s></s><u>${f}</u>`;
+ const y=1-(i+.5)/L.length*2,rr=Math.sqrt(1-y*y),t=i*2.39996;sys.append(e);e.onpointerenter=()=>{if(fine)hov=e};e.onpointerleave=()=>{hov=null};e.onclick=v=>{if(drag&&drag.m>6||moved)v.preventDefault()};
+ return{e,n:$('h3',a).textContent,f:$('b',a).textContent,x:Math.cos(t)*rr,y:y*.8,z:Math.sin(t)*rr}});
+let moved=false;
+sys.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,m:0};moved=false});
+addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.m+=Math.abs(dx)+Math.abs(dy);if(drag.m>6)moved=true;vy=dx*.006;yaw+=vy;if(e.pointerType==='mouse')pit=cl(pit+dy*.003,-.7,.5);drag.x=e.clientX;drag.y=e.clientY});
+['pointerup','pointercancel'].forEach(n=>addEventListener(n,()=>drag=null));
+new IntersectionObserver(e=>liveS=e[0].isIntersecting).observe(sys);
+function sysSize(){sW=sys.clientWidth;sH=sys.clientHeight;P3&&P3.size()}
+function system(t,dt){if(!drag){vy*=.95;yaw+=vy+(hov?0:.00022*dt)}
+ const R=Math.min(sW*.40,sH*.41),D=R*.42,F=R*4,cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pit),sp=Math.sin(pit);let best=null,bz=-9;
+ if(P3){P3.clear();P3.draw(0,sW/2,sH/2,R*.52,{rot:t*.012-yaw/6.2832,tilt:.2,hot:1,L:[-.6,.55,.55],rim:[1,.4,.14],al:1})}
+ for(const d of discs){const x=d.x*cy+d.z*sy,z0=-d.x*sy+d.z*cy,y=d.y*cp-z0*sp,z=d.y*sp+z0*cp,q=F/(F-z*R),on=hov===d.e;if(on&&(z<.05||drag||Math.abs(vy)>.004))hov=null;if(z>bz){bz=z;best=d}
+  d.e.style.width=d.e.style.height=D+'px';d.e.style.zIndex=z>0?20+Math.round(z*9):1+Math.round((z+1)*8);d.e.style.filter=z<.1?`brightness(${cl(.62+z*.4,.25,1)})`:'';
+  d.e.style.transform=`translate3d(${sW/2+x*R*q-D/2}px,${sH/2-y*R*q-D/2+Math.sin(t*.9+d.x*9)*4}px,0) perspective(600px) scale(${q*(on?1.18:1)}) rotateY(${on?0:x*52}deg) rotateX(${on?0:y*30}deg)`}
+ const w=discs.find(d=>d.e===hov)||best;if(w!==front){front=w;who.innerHTML=`<b>${w.n}</b><span>${w.f}</span>`}}
 
 /* ---------- route ---------- */
 const steps=$('#steps'),ps=$$('#steps path'),lis=$$('#steps li'),probe=$('.probe');let PLn=0;
 function path(){const h=steps.offsetHeight,w=mob?40:86,n=lis.length,s=h/n;let d=`M${w/2},0`;for(let i=0;i<n;i++){const x=i%2?6:w-6,y=s*(i+.5),y0=i?s*i:0;d+=i?` S${x},${y-s*.32} ${x},${y}`:` C${w/2},${s*.2} ${x},${s*.2} ${x},${y}`}d+=` S${w/2},${h-s*.15} ${w/2},${h}`;ps.forEach(p=>p.setAttribute('d',d));PLn=ps[1].getTotalLength();ps[1].style.strokeDasharray=PLn;route(rp)}
 let rp=calm?1:0;function route(v){rp=v;const q=ps[1].getPointAtLength(PLn*v);ps[1].style.strokeDashoffset=PLn*(1-v);probe.style.transform=`translate(${q.x}px,${q.y}px)`;lis.forEach((l,i)=>l.classList.toggle('on',calm||v>(i+.22)/lis.length))}
 
-if(!fine)$('#work .sub').textContent='Tap any edit to watch it with sound.';size();draw();ScrollTrigger.create({trigger:steps,start:'top 62%',end:'bottom 58%',scrub:true,onUpdate:s=>route(s.progress)});
+if(!fine)$('#work .sub').textContent='Tap any edit to watch it with sound.';size();sysSize();draw();ScrollTrigger.create({trigger:steps,start:'top 62%',end:'bottom 58%',scrub:true,onUpdate:s=>route(s.progress)});
 if(!calm)$$('#work .head,#clients .head,#studio .big,#faq h2').forEach(e=>gsap.from(e,{y:70,opacity:0,duration:1.1,ease:'power3.out',scrollTrigger:{trigger:e,start:'top 88%'}}));
-let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if(innerWidth!==SW||Math.abs(innerHeight-SH)>120){size();ScrollTrigger.refresh()}},150)});
+let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if(innerWidth!==SW||Math.abs(innerHeight-SH)>120){size();sysSize();ScrollTrigger.refresh()}},150)});
 document.fonts&&document.fonts.ready.then(()=>{path();ScrollTrigger.refresh()});
 window.__v=p=>{st.p=p};
 if(calm)setTimeout(()=>frame(performance.now()),900);else requestAnimationFrame(frame);
