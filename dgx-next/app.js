@@ -150,7 +150,7 @@ moksh.vasant|Moksh Vasant|138K followers|Founder and CEO of Meteoric Boost.|clie
 jasonfladlien|Jason Fladlien|136K followers|Entrepreneur behind $1B+ in sales, author of One To Many.|client-jason.jpg
 x:AnthonyEclipse|Eclipse|69.4K on X|Ex-firefighter who built an 8-figure ecom business.|client-eclipse.jpg
 imzispoms|Zispoms|200K+ across socials|New York football creator.|client-zispoms.jpg
-shauryakajaria|Shaurya Kajaria|400M+ game downloads|Scaling Funcell Games, the studio behind Pawn to Don.|SK
+shauryakajaria|Shaurya Kajaria|400M+ game downloads|Scaling Funcell Games, the studio behind Pawn to Don.|client-shaurya.jpg
 theempirelabs|Empire Lab|25K followers|Video content agency across the UAE and North America.|client-empirelabs.jpg
 vaidant.jain|Vaidant Jain|24.9K followers|Entrepreneur and founder of Fries Media.|client-vaidant.jpg
 meteoric.boost|Meteoric Boost|Agency partner|Personal branding studio for the top 0.1% of founders.|client-meteoric.jpg
