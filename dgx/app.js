@@ -110,7 +110,7 @@ let vel=0,lastY=scrollY,last=0,live2=false,slow=16,seen=0;
 new IntersectionObserver(e=>{live=e[0].isIntersecting;if(!live){sats.forEach(s=>play(s.v,0));devs.forEach(d=>play($('video',d),0))}}).observe(stage);
 new IntersectionObserver(e=>live2=e[0].isIntersecting).observe($('#contact'));
 function frame(now){const dt=Math.min(50,now-last||16);last=now;slow=mix(slow,dt,.04);if(++seen>110&&(slow>21&&Q>.5||slow>30&&cap)){if(Q>.5)Q-=.25;cap=slow>30&&Q<=.5?0:1;seen=0;starSize();PL&&PL.size();P2&&P2.size();P3&&P3.size()}const y=scrollY;vel=mix(vel,(y-lastY)/dt*4,.2);lastY=y;drift=0;const t=now/1000+20;
- if(!live)warp=mix(warp,Math.abs(vel)*.35,.1);drawStars(dt);if(live)voyage(t);
+ if(!live)warp=mix(warp,Math.abs(vel)*.35,.1);window.dgxCover||drawStars(dt);if(live)voyage(t);
  if(liveS||calm)system(t,dt);
  if(live2&&P2){const w=$('#gl2').clientWidth,h=$('#gl2').clientHeight,b=$('#contact').getBoundingClientRect(),q=cl(1-b.top/innerHeight,0,1.2),r=Math.max(w*.62,h*.55);P2.clear();P2.draw(0,w/2,h*.70+r+(1-Math.min(1,q))*160,r,{rot:t*.004+.2,tilt:.12,L:[0,.95,.42],rim:EM,al:1})}
  if(!calm)requestAnimationFrame(frame)}
