@@ -5,7 +5,7 @@
  const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),mix=(a,b,t)=>a+(b-a)*t,ss=(a,b,x)=>{const t=cl((x-a)/(b-a));return t*t*t*(t*(t*6-15)+10)},BASE=document.currentScript.src.replace(/film\.js.*/,'')+'film/';
  const layer=document.createElement('div');layer.id='film';layer.setAttribute('aria-hidden','true');document.body.append(layer);
  // files are fetched whole, one after another, so playback never waits for the network
- const Q=[];let run=0;const pump=()=>{while(run<2&&Q.length){const j=Q.shift();run++;fetch(BASE+j.k+'.mp4?v=1').then(r=>{if(!r.ok)throw 0;return r.blob()}).then(b=>{j.v.src=URL.createObjectURL(new Blob([b],{type:'video/mp4'}));j.v.load()}).catch(()=>{}).finally(()=>{run--;pump()})}};
+ const Q=[];let run=0;const pump=()=>{while(run<2&&Q.length){const j=Q.shift();run++;fetch(BASE+j.k+'.mp4?v=1').then(r=>{if(!r.ok)throw 0;return r.blob()}).then(b=>{j.v.src=URL.createObjectURL(new Blob([b],{type:'video/mp4'}));j.v.load();j.v.addEventListener('loadeddata',()=>{const p=j.v.play();p&&p.then(()=>{if(!j.on&&!j.loop){j.v.pause();j.v.currentTime=0}j.warm&&j.warm(0)}).catch(()=>{})},{once:true})}).catch(()=>{}).finally(()=>{run--;pump()})}};
  const vid=loop=>{const v=document.createElement('video');v.muted=v.defaultMuted=v.playsInline=true;v.setAttribute('playsinline','');v.loop=loop;v.preload='auto';v.disablePictureInPicture=true;return v};
  // follow a target time: play forward at whatever speed closes the gap, seek only to go back
  function chase(v,T){if(v.readyState<2)return;T=cl(T,0,v.duration-.03);const e=T-v.currentTime;if(e>.014){if(e>1.6){if(!v.seeking)v.currentTime=T;return}const r=cl(e*7.5,.12,4);if(Math.abs(r-v.playbackRate)>v.playbackRate*.1)v.playbackRate=r;if(v.paused)v.play().catch(()=>{if(!v.seeking)v.currentTime=T})}else{if(!v.paused)v.pause();if(e<-.03&&!v.seeking)v.currentTime=T}}
@@ -21,7 +21,7 @@
    if(v.readyState>1&&(this.rv?this.fresh:v.currentTime!==this.t)){this.t=v.currentTime;this.fresh=false;g.texImage2D(g.TEXTURE_2D,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,v);g.drawArrays(g.TRIANGLES,0,3);this.ready=true}
    if(!this.ready)return;const k=w*this.span/this.w,X=x-this.w*this.cx*k,Y=y-this.h*this.cy*k;this.c.style.transform=`translate3d(${X.toFixed(2)}px,${Y.toFixed(2)}px,0) scale(${k.toFixed(5)})`+(rot?` rotate(${rot.toFixed(4)}rad)`:'');if(Math.abs(op-this.op)>.004){this.op=op;this.c.style.opacity=op}if(!this.on){this.on=true;this.c.style.visibility='visible'}}
   warm(T=0){const v=this.v;if(this.loop||v.readyState<2)return;chase(v,T);if(this.fresh||(!this.ready&&!this.rv)){this.fresh=false;this.g.texImage2D(this.g.TEXTURE_2D,0,this.g.RGBA,this.g.RGBA,this.g.UNSIGNED_BYTE,v);this.g.drawArrays(this.g.TRIANGLES,0,3);this.ready=true}}
-  hide(){if(this.on){this.on=false;this.c.style.visibility='hidden';this.v.pause()}}
+  hide(keep){if(this.on){this.on=false;this.c.style.visibility='hidden'}if(!keep&&!this.v.paused&&this.ready)this.v.pause()}
  }
  const A=new Actor('a',1350,684,.6,.5,1.5,true),B=new Actor('b',1290,790,.6,.5,1.5,false),D=new Actor('d',800,480,.5,.5,1,true),E=new Actor('e',1020,896,.6,.70,1.5,false);
  const C={k:'c',v:vid(false)};C.v.className='crash';layer.prepend(C.v);
@@ -53,6 +53,6 @@
   if(y>k.b0-H*.9&&y<k.b0-H*.1)E.warm(0);
   if(y>k.b0-H*.1&&y<k.out+H*.7){const[x,yy,w]=path(P.e,y),u=cl((y-k.b0-H*.26)/(k.b1-k.b0-H*.26)),X=x*W,Y=yy*H+Math.sin(t*1.15)*5,s=A.ready&&E.v.currentTime>2.55?ss(.96,1,u):0;if(s<1){e=true;E.show(X,Y,w*W,1,u*2.65)}if(s>0){a=true;A.show(X,Y,w*W,s)}}
   if(y>k.e0){const[x,yy,w]=path(P.z,y);a=true;A.show(x*W,yy*H+Math.sin(t*1.15)*7,w*W,1)}
-  a||A.hide();b||B.hide();d||D.hide();e||E.hide()}
+  const ka=y<k.v(2.2)||(y>k.b0-H*1.2&&y<k.out+H)||y>k.e0-H;if(ka&&A.v.paused&&A.v.readyState>1)A.v.play().catch(()=>{});a||A.hide(ka);b||B.hide(y<k.v(2.02));d||D.hide();e||E.hide(y>k.b0-H&&y<k.out+H)}
  requestAnimationFrame(frame);window.dgxFilm={A,B,C,D,E,K:()=>K,y:()=>ys,q:()=>1};
 })();

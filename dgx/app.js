@@ -39,9 +39,9 @@ function Planets(cv,srcs){
  g.enableVertexAttribArray(0);g.bindAttribLocation(P,0,'a');g.vertexAttribPointer(g.getAttribLocation(P,'a'),2,g.FLOAT,false,0,0);
  g.enable(g.BLEND);g.blendFunc(g.ONE,g.ONE_MINUS_SRC_ALPHA);
  const U={};['b','rot','tilt','px','hot','al','L','rim'].forEach(n=>U[n]=g.getUniformLocation(P,n));
- const T=srcs.map(s=>{const o={ok:0,x:g.createTexture()};const i=new Image;i.onload=()=>{g.bindTexture(g.TEXTURE_2D,o.x);g.texImage2D(g.TEXTURE_2D,0,g.RGB,g.RGB,g.UNSIGNED_BYTE,i);g.generateMipmap(g.TEXTURE_2D);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MIN_FILTER,g.LINEAR);const e=g.getExtension('EXT_texture_filter_anisotropic');if(e)g.texParameterf(g.TEXTURE_2D,e.TEXTURE_MAX_ANISOTROPY_EXT,4);o.ok=1};i.src=s;return o});
- let W,H;
- return{size(){const d=Math.min(devicePixelRatio||1,1.6)*Q;W=cv.clientWidth;H=cv.clientHeight;cv.width=W*d;cv.height=H*d;g.viewport(0,0,cv.width,cv.height)},
+ const T=srcs.map(s=>{const o={ok:0,x:g.createTexture()};const i=new Image;i.onload=()=>{g.bindTexture(g.TEXTURE_2D,o.x);g.texImage2D(g.TEXTURE_2D,0,g.RGB,g.RGB,g.UNSIGNED_BYTE,i);g.generateMipmap(g.TEXTURE_2D);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MIN_FILTER,g.LINEAR);const e=g.getExtension('EXT_texture_filter_anisotropic');if(e)g.texParameterf(g.TEXTURE_2D,e.TEXTURE_MAX_ANISOTROPY_EXT,2);o.ok=1};i.src=s;return o});
+ let W,H,part=1;
+ return{size(f){if(f)part=f;const d=Math.min(devicePixelRatio||1,1.6)*Math.min(Q,1)*part;W=cv.clientWidth;H=cv.clientHeight;cv.width=W*d;cv.height=H*d;g.viewport(0,0,cv.width,cv.height)},
  clear(){g.clearColor(0,0,0,0);g.clear(g.COLOR_BUFFER_BIT)},
  draw(i,x,y,r,o){if(!T[i].ok||r<1||o.al<=.01||x+r*1.35<0||x-r*1.35>W||y-r*1.35>H||y+r*1.35<0)return;g.bindTexture(g.TEXTURE_2D,T[i].x);
   g.uniform4f(U.b,x/W*2-1,1-y/H*2,r/W*2,r/H*2);g.uniform1f(U.rot,o.rot%1);g.uniform1f(U.tilt,o.tilt||0);g.uniform1f(U.px,1/r);g.uniform1f(U.hot,o.hot||0);g.uniform1f(U.al,o.al);g.uniform3fv(U.L,o.L);g.uniform3fv(U.rim,o.rim);g.drawArrays(g.TRIANGLE_STRIP,0,4)}}}
@@ -77,11 +77,12 @@ let mx=0,my=0,tx=0,ty=0;if(fine)addEventListener('pointermove',e=>{tx=e.clientX/
 const st={p:0},END=3.3;let live=true;
 if(!calm)gsap.to(st,{p:END,ease:'none',scrollTrigger:{trigger:'#voyage',start:'top top',end:'bottom bottom',scrub:.5}});
 const LA=[-.62,.5,.6],EM=[1,.5,.22];
+let fast=false;
 function voyage(t){
  const p=st.p;mx+=(tx-mx)*.05;my+=(ty-my)*.05;const u=Math.min(H,W*.72);
  // planet one, with the reels in orbit
  const ax=W*k(p,mob?[[0,.5],[.95,.5]]:[[0,.70],[.95,.42]])-mx*14,ay=H*k(p,mob?[[0,.735],[.95,.5]]:[[0,.52],[.95,.5]])-my*10,cam=k(p,[[0,1],[.45,1.5],[.95,6]]),r=(mob?Math.min(W*.27,H*.19):u*.285)*cam,al=k(p,[[.55,1],[.92,0]]);
- if(PL){PL.clear();
+ if(PL){const big=(r>u*.52&&al>.03)||(p>1.12&&p<1.8)||(p>2.12&&p<2.85);if(big!==fast){fast=big;PL.size(big?.5:1)}PL.clear();
   const bx=W*k(p,[[.55,mob?.5:.56],[1,mob?.86:.93],[1.35,1.02],[1.75,1.9]]),br=u*k(p,[[.5,.004],[1,mob?.34:.42],[1.35,.6],[1.75,1.5]]);
   PL.draw(1,bx-mx*10,H*k(p,[[.55,.44],[1,.80],[1.75,1.15]]),br,{rot:t*.004,tilt:.3,L:[-.75,.45,.45],rim:[.55,.5,.5],al:k(p,[[.5,0],[.62,1]])});
   const cx=W*k(p,[[1.5,.47],[2,mob?.12:.1],[2.35,.02],[2.8,-.9]]),cr=u*k(p,[[1.45,.004],[2,.44],[2.35,.62],[2.8,1.5]]);
@@ -95,8 +96,8 @@ function voyage(t){
    if(q<=0||q>7){s.e.style.visibility='hidden';s.f=-1;continue}const f=z2/R,vis=al*cl((7-q)/2);
    s.e.style.visibility='visible';s.e.style.opacity=vis;s.e.style.zIndex=z2>0?30+Math.round(f*9):1+Math.round((f+1)*9);
    s.e.style.transform=`translate3d(${ax+x3*q-cw/2}px,${ay+y3*q-ch/2}px,0) perspective(900px) scale(${q*Math.pow(cam,.6)}) rotateY(${x/R*42}deg) rotateZ(${rol*22}deg)`;
-   s.e.style.pointerEvents=f>0&&vis>.5?'auto':'none';s.d.style.opacity=cl(-f*.62+.12,0,.72);s.f=live&&f>.4&&vis>.3?f:-1}
-  const top=sats.filter(s=>s.f>0).sort((a,b)=>b.f-a.f).slice(0,mob?Math.min(1,cap):cap);sats.forEach(s=>{const on=top.includes(s);if(on!==s.on){s.on=on;s.v.style.display=on?'':'none'}play(s.v,on)})}
+   s.e.style.pointerEvents=f>0&&vis>.5?'auto':'none';s.d.style.opacity=cl(-f*.62+.12,0,.72);s.f=live&&vis>.3&&f>(s.on?.22:.62)?f+(s.on?1:0):-1}
+  const top=sats.filter(s=>s.f>0).sort((a,b)=>b.f-a.f).slice(0,Math.min(1,cap));sats.forEach(s=>{const on=top.includes(s);if(on!==s.on){s.on=on;s.v.style.display=on?'':'none'}play(s.v,on)})}
  else sats.forEach(s=>play(s.v,0));
  // copy
  const h=k(p,[[.08,0],[.5,1]]);c0.style.opacity=1-h;c0.style.visibility=h>=1?'hidden':'visible';c0.style.transform=mob?`translateY(${-h*60}px)`:`translateY(calc(-50% - ${h*110}px))`;
@@ -106,6 +107,8 @@ function voyage(t){
    d.style.opacity=o;d.style.transform=`translate3d(${dx-d.w/2+side*far*W*.22-mx*18}px,${dy-d.h/2+Math.sin(t*.8+i)*7-my*14}px,0) perspective(1400px) scale(${z}) rotateY(${-side*(mob?9:17)+mx*7+(1-cl(z))*side*50}deg) rotateX(${4-my*6}deg) rotateZ(${side*2.5}deg)`}
   play($('video',d),live&&o>.3)});
  warp=mix(warp,Math.abs(vel)*.9,.12)}
+// wake the big videos up while nothing moves, so they start without a pause later
+if(!calm)addEventListener('load',()=>devs.forEach((d,i)=>setTimeout(()=>{const v=$('video',d);if(!v.src){v.src=v.dataset.src;v.preload='auto'}if(v.paused){const q=v.play();q&&q.then(()=>{if(d.style.visibility==='hidden'&&loud!==v)v.pause()}).catch(()=>{})}},2600+i*700)));
 let vel=0,lastY=scrollY,last=0,live2=false,slow=16,seen=0;
 new IntersectionObserver(e=>{live=e[0].isIntersecting;if(!live){sats.forEach(s=>play(s.v,0));devs.forEach(d=>play($('video',d),0))}}).observe(stage);
 new IntersectionObserver(e=>live2=e[0].isIntersecting).observe($('#contact'));
