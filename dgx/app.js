@@ -3,7 +3,7 @@ const $=(s,e=document)=>e.querySelector(s),$$=(s,e=document)=>[...e.querySelecto
 const calm=matchMedia('(prefers-reduced-motion: reduce)').matches,fine=matchMedia('(hover:hover) and (pointer:fine)').matches;
 if(calm)document.documentElement.classList.add('calm');
 $$('[data-wa]').forEach(a=>{a.href='https://wa.me/919762743910?text='+encodeURIComponent("Hi DGX Studio, I'd like a test edit");a.target='_blank';a.rel='noopener'});
-let Q=1,cap=2;const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),mix=(a,b,t)=>a+(b-a)*t;
+const LITE=(()=>{try{const g=document.createElement('canvas').getContext('webgl'),e=g.getExtension('WEBGL_debug_renderer_info'),n=e?g.getParameter(e.UNMASKED_RENDERER_WEBGL):'';g.getExtension('WEBGL_lose_context')?.loseContext();return /Intel|UHD|Iris|Mali|Adreno|PowerVR|Vega|Radeon\(TM\) Graphics|SwiftShader/i.test(n)}catch(e){return true}})();let Q=1,cap=2;const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),mix=(a,b,t)=>a+(b-a)*t;
 // keyframes: k(p,[[t,v],...]) with eased segments
 const k=(p,f)=>{if(p<=f[0][0])return f[0][1];for(let i=1;i<f.length;i++)if(p<=f[i][0]){let t=(p-f[i-1][0])/(f[i][0]-f[i-1][0]);t=t*t*(3-2*t);return mix(f[i-1][1],f[i][1],t)}return f[f.length-1][1]};
 
@@ -41,7 +41,7 @@ function Planets(cv,srcs){
  const U={};['b','rot','tilt','px','hot','al','L','rim'].forEach(n=>U[n]=g.getUniformLocation(P,n));
  const T=srcs.map(s=>{const o={ok:0,x:g.createTexture()};const i=new Image;i.onload=()=>{g.bindTexture(g.TEXTURE_2D,o.x);g.texImage2D(g.TEXTURE_2D,0,g.RGB,g.RGB,g.UNSIGNED_BYTE,i);g.generateMipmap(g.TEXTURE_2D);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MIN_FILTER,g.LINEAR);const e=g.getExtension('EXT_texture_filter_anisotropic');if(e)g.texParameterf(g.TEXTURE_2D,e.TEXTURE_MAX_ANISOTROPY_EXT,2);o.ok=1};i.src=s;return o});
  let W,H,part=1;
- return{size(f){if(f)part=f;const d=Math.min(devicePixelRatio||1,1.6)*Math.min(Q,1)*part;W=cv.clientWidth;H=cv.clientHeight;cv.width=W*d;cv.height=H*d;g.viewport(0,0,cv.width,cv.height)},
+ return{size(f){if(f)part=f;W=cv.clientWidth;H=cv.clientHeight;const d=Math.min(Math.min(devicePixelRatio||1,1.6)*Q,Math.sqrt((LITE?9e5:2.4e6)/(W*H||1)))*part;cv.width=W*d;cv.height=H*d;g.viewport(0,0,cv.width,cv.height)},
  clear(){g.clearColor(0,0,0,0);g.clear(g.COLOR_BUFFER_BIT)},
  draw(i,x,y,r,o){if(!T[i].ok||r<1||o.al<=.01||x+r*1.35<0||x-r*1.35>W||y-r*1.35>H||y+r*1.35<0)return;g.bindTexture(g.TEXTURE_2D,T[i].x);
   g.uniform4f(U.b,x/W*2-1,1-y/H*2,r/W*2,r/H*2);g.uniform1f(U.rot,o.rot%1);g.uniform1f(U.tilt,o.tilt||0);g.uniform1f(U.px,1/r);g.uniform1f(U.hot,o.hot||0);g.uniform1f(U.al,o.al);g.uniform3fv(U.L,o.L);g.uniform3fv(U.rim,o.rim);g.drawArrays(g.TRIANGLE_STRIP,0,4)}}}
@@ -56,7 +56,7 @@ function sndBtn(name,get){const b=document.createElement('button');b.type='butto
 
 /* ---------- star field ---------- */
 const sc=$('#stars'),s2=sc.getContext('2d');let SW,SH,stars=[];
-function starSize(){const d=Math.min(devicePixelRatio||1,1.5)*Q;SW=innerWidth;SH=innerHeight;sc.width=SW*d;sc.height=SH*d;s2.setTransform(d,0,0,d,0,0);if(!stars.length)for(let i=0;i<(SW<760?150:280);i++)stars.push({x:Math.random()*2-1,y:Math.random()*2-1,z:Math.random(),w:Math.random()<.16?1:0})}
+function starSize(){const d=Math.min(devicePixelRatio||1,LITE?1:1.5)*Math.max(Q,.75);SW=innerWidth;SH=innerHeight;sc.width=SW*d;sc.height=SH*d;s2.setTransform(d,0,0,d,0,0);if(!stars.length)for(let i=0;i<(SW<760?130:LITE?190:280);i++)stars.push({x:Math.random()*2-1,y:Math.random()*2-1,z:Math.random(),w:Math.random()<.16?1:0})}
 let warp=0,drift=0;
 function drawStars(dt){s2.clearRect(0,0,SW,SH);const v=.00001*dt+warp*dt*.000016,cx=SW/2,cy=SH/2,f=Math.max(SW,SH)*.5;
  s2.lineCap='round';for(const s of stars){const z0=s.z;s.z-=v*(.4+.6);if(s.z<=.04){s.z+=.96;s.x=Math.random()*2-1;s.y=Math.random()*2-1;continue}if(s.z>1){s.z-=.95;continue}
@@ -66,7 +66,7 @@ function drawStars(dt){s2.clearRect(0,0,SW,SH);const v=.00001*dt+warp*dt*.000016
 /* ---------- voyage ---------- */
 const stage=$('#stage'),PL=Planets($('#gl'),[0,1,2].map(i=>`assets/planet-${i}.jpg`)),P2=Planets($('#gl2'),['assets/planet-0.jpg']);
 const sats=['real-estate','creator-hook-reel','apple-ui-finance','creator-yt-intro','brand-ad','realestate-talk','split-screen-mg','agency-results-reel','creator-tips','kinetic-promo','stoic-talking-head','local-business-ui'].map((n,i,a)=>{const e=document.createElement('div');e.className='sat';e.innerHTML=`<img src="assets/l-${n}.jpg" alt=""><video muted loop playsinline preload="none" poster="assets/l-${n}.jpg"></video><i></i><q>${ICON}</q>`;e.onclick=()=>openLB(n);$('#orbit').append(e);return{e,v:$('video',e),d:$('i',e),n,a:-.85-i/a.length*Math.PI*2,on:null}});
-const c0=$('#c0'),stops=$$('.stop'),devs=$$('.dev');
+const c0=$('#c0'),stops=$$('.stop'),devs=$$('.dev');devs.forEach(d=>d.style.visibility='visible');
 devs.forEach(d=>{const v=$('video',d),b=sndBtn(d.dataset.n,()=>v);v.addEventListener('volumechange',b.paint);b.onclick=()=>{if(v.muted){if(!v.src)v.src=v.dataset.src;shout(v);v.currentTime=0;v.play().catch(()=>hush(v))}else hush(v)};b.paint();d.append(b)});let W,H,mob,cw,ch;
 const play=(v,on)=>{if(on&&v.paused){if(!v.src)v.src=v.dataset.src;const p=v.play();p&&p.catch(()=>{})}else if(!on&&!v.paused){v.pause();if(loud===v)hush(v)}};
 sats.forEach(s=>s.v.dataset.src=`assets/l-${s.n}.mp4`);
@@ -77,7 +77,7 @@ let mx=0,my=0,tx=0,ty=0;if(fine)addEventListener('pointermove',e=>{tx=e.clientX/
 const st={p:0},END=3.3;let live=true;
 if(!calm)gsap.to(st,{p:END,ease:'none',scrollTrigger:{trigger:'#voyage',start:'top top',end:'bottom bottom',scrub:.5}});
 const LA=[-.62,.5,.6],EM=[1,.5,.22];
-let fast=false;
+let fast=false,orbOn=true;
 function voyage(t){
  const p=st.p;mx+=(tx-mx)*.05;my+=(ty-my)*.05;const u=Math.min(H,W*.72);
  // planet one, with the reels in orbit
@@ -90,25 +90,25 @@ function voyage(t){
   PL.draw(0,W*k(p,[[2.5,.54],[3,mob?.85:.9],[3.3,.94]])-mx*10,H*k(p,mob?[[2.5,.5],[3,.86],[3.3,.84]]:[[2.5,.45],[3,.2],[3.3,.16]]),u*k(p,[[2.45,.004],[3,.3],[3.3,.36]]),{rot:t*.006+.45,tilt:.4,L:[-.8,-.1,.5],rim:EM,al:k(p,[[2.45,0],[2.6,1]])});
   PL.draw(0,ax,ay,r,{rot:t*.0075,tilt:.24,L:LA,rim:EM,al});
  }
- const show=al>.01;$('#orbit').style.display=show?'':'none';
+ const show=al>.01;if(show!==orbOn){orbOn=show;$('#orbit').style.transform=show?'none':'translate3d(-300vw,0,0)'}
  if(show){const R=(mob?Math.min(W*.44,H*.5):u*.52)*cam,F=H*1.9*Math.max(1,cam*.55),til=k(p,[[0,.30],[.9,.05]])+my*.05,rol=-.20+mx*.03,ct=Math.cos(til),stl=Math.sin(til),cr=Math.cos(rol),sr=Math.sin(rol);
   for(const s of sats){const a=s.a+t*.11+p*1.1,x=Math.cos(a)*R,z=Math.sin(a)*R,y2=z*stl,z2=z*ct,x3=x*cr-y2*sr,y3=x*sr+y2*cr,q=F/(F-z2);
-   if(q<=0||q>7){s.e.style.visibility='hidden';s.f=-1;continue}const f=z2/R,vis=al*cl((7-q)/2);
-   s.e.style.visibility='visible';s.e.style.opacity=vis;s.e.style.zIndex=z2>0?30+Math.round(f*9):1+Math.round((f+1)*9);
+   if(q<=0||q>3.9){s.e.style.transform='translate3d(-300vw,0,0)';s.f=-1;continue}const f=z2/R,vis=al*cl((3.9-q)/1.3);
+   s.e.style.opacity=vis;s.e.style.zIndex=z2>0?30+Math.round(f*9):1+Math.round((f+1)*9);
    s.e.style.transform=`translate3d(${ax+x3*q-cw/2}px,${ay+y3*q-ch/2}px,0) perspective(900px) scale(${q*Math.pow(cam,.6)}) rotateY(${x/R*42}deg) rotateZ(${rol*22}deg)`;
    s.e.style.pointerEvents=f>0&&vis>.5?'auto':'none';s.d.style.opacity=cl(-f*.62+.12,0,.72);s.f=live&&vis>.3&&f>(s.on?.22:.62)?f+(s.on?1:0):-1}
-  const top=sats.filter(s=>s.f>0).sort((a,b)=>b.f-a.f).slice(0,Math.min(1,cap));sats.forEach(s=>{const on=top.includes(s);if(on!==s.on){s.on=on;s.v.style.display=on?'':'none'}play(s.v,on)})}
+  const top=sats.filter(s=>s.f>0).sort((a,b)=>b.f-a.f).slice(0,Math.min(1,cap));sats.forEach(s=>{const on=top.includes(s);if(on!==s.on){s.on=on;s.v.style.opacity=on?1:0}play(s.v,on)})}
  else sats.forEach(s=>play(s.v,0));
  // copy
  const h=k(p,[[.08,0],[.5,1]]);c0.style.opacity=1-h;c0.style.visibility=h>=1?'hidden':'visible';c0.style.transform=mob?`translateY(${-h*60}px)`:`translateY(calc(-50% - ${h*110}px))`;
  stops.forEach((s,i)=>{const q=p-(i+1),a=k(q,[[i?-.42:-.24,0],[i?-.14:-.02,1],[.2,1],[.42,i===2?1:0]]),y=k(q,[[-.36,90],[-.08,0],[.2,0],[.45,i===2?0:-90]]);s.style.visibility=a>.01?'visible':'hidden';s.style.opacity=a;s.style.transform=mob?`translateY(${y*.6}px)`:`translateY(calc(-50% + ${y}px))`;
-  const d=devs[i],z=k(q,[[-.8,.05],[-.06,1],[.22,1.06],[.62,i===2?1.06:4.2]]),o=k(q,[[-.8,0],[-.62,1],[.36,1],[.56,i===2?1:0]]),side=i===1?-1:1;d.style.visibility=o>.01?'visible':'hidden';
+  const d=devs[i],z=k(q,[[-.8,.05],[-.06,1],[.22,1.06],[.62,i===2?1.06:4.2]]),o=k(q,[[-.8,0],[-.62,1],[.36,1],[.56,i===2?1:0]]),side=i===1?-1:1;if(d.off!==(o<=.01)){d.off=o<=.01;d.inert=d.off;if(d.off){d.style.transform='translate3d(-300vw,0,0)';d.style.opacity=0}}
   if(o>.01){const x0=mob?W/2:W*(i===1?.285:.715),y0=mob?H*(i===2?.70:.64):H*.51,dx=mix(W*.5,x0,cl(z)),dy=mix(H*.45,y0,cl(z)),far=cl(z-1.06,0,4);
    d.style.opacity=o;d.style.transform=`translate3d(${dx-d.w/2+side*far*W*.22-mx*18}px,${dy-d.h/2+Math.sin(t*.8+i)*7-my*14}px,0) perspective(1400px) scale(${z}) rotateY(${-side*(mob?9:17)+mx*7+(1-cl(z))*side*50}deg) rotateX(${4-my*6}deg) rotateZ(${side*2.5}deg)`}
   play($('video',d),live&&o>.3)});
  warp=mix(warp,Math.abs(vel)*.9,.12)}
 // wake the big videos up while nothing moves, so they start without a pause later
-if(!calm)addEventListener('load',()=>devs.forEach((d,i)=>setTimeout(()=>{const v=$('video',d);if(!v.src){v.src=v.dataset.src;v.preload='auto'}if(v.paused){const q=v.play();q&&q.then(()=>{if(d.style.visibility==='hidden'&&loud!==v)v.pause()}).catch(()=>{})}},2600+i*700)));
+if(!calm)addEventListener('load',()=>devs.forEach((d,i)=>setTimeout(()=>{const v=$('video',d);if(!v.src){v.src=v.dataset.src;v.preload='auto'}if(v.paused){const q=v.play();q&&q.then(()=>{if(d.off&&loud!==v)v.pause()}).catch(()=>{})}},2600+i*700)));
 let vel=0,lastY=scrollY,last=0,live2=false,slow=16,seen=0;
 new IntersectionObserver(e=>{live=e[0].isIntersecting;if(!live){sats.forEach(s=>play(s.v,0));devs.forEach(d=>play($('video',d),0))}}).observe(stage);
 new IntersectionObserver(e=>live2=e[0].isIntersecting).observe($('#contact'));
