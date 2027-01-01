@@ -120,7 +120,9 @@ function frame(now){const dt=Math.min(50,now-last||16);last=now;slow=mix(slow,dt
 
 /* ---------- work ---------- */
 const works=`real-estate|Luxury real estate tour|Speed ramps, sound design|h|ads
+game-founder-reel|Game founder reel|Talking head, motion graphics|v|talk
 stoic-talking-head|Talking head reel|Kinetic captions|v|talk
+startup-founders|Startup founders story|Cinematic grade, bold titles|s|talk
 ford-dealer-reel|Car dealership reel|On location, captions|v|talk
 apple-ui-finance|Fintech UI reel|Apple-style UI motion|v|saas
 agency-results-reel|Agency results reel|Motion graphics, stats|v|ads
@@ -147,7 +149,7 @@ cats.forEach(([id,n])=>{const b=document.createElement('button');b.textContent=n
 const mute=['ai-launch','ui-pinterest'],lbs=sndBtn('this edit',()=>lv);$('#lbx').before(lbs);lbs.onclick=()=>{lv.muted=!lv.muted;if(!lv.muted)lv.volume=1};lv.addEventListener('volumechange',lbs.paint);
 function openLB(id){const w=works.find(w=>w[0]===id);if(!w)return;hush(loud);lv.src=M+id+'.mp4';$('#lbt').textContent=w[1];lbs.hidden=mute.includes(id);lb.showModal();lenis&&lenis.stop();lv.muted=false;lv.volume=1;lbs.paint();lv.play().catch(()=>{})}
 function pick(c){cat=c;all=false;draw()}
-function draw(){$$('#chips button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===cat));const L=works.filter(w=>cat==='all'||w[4]===cat),S=all?L:L.slice(0,12);hush(loud);$('#grid').replaceChildren(...S.map(w=>{const c=document.createElement('div');c.className='w';c.style.setProperty('--ar',w[3]==='v'?.62:1.7);c.innerHTML=`<button type="button" class="open" aria-label="Watch ${w[1]}"><img src="${M+w[0]}.jpg" alt="" loading="lazy"><span>${w[1]}<small>${w[2]}</small></span></button>`;let v,over=false;
+function draw(){$$('#chips button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===cat));const L=works.filter(w=>cat==='all'||w[4]===cat),S=all?L:L.slice(0,12);hush(loud);$('#grid').replaceChildren(...S.map(w=>{const c=document.createElement('div');c.className='w';c.style.setProperty('--ar',w[3]==='v'?.62:w[3]==='s'?1.3:1.7);c.innerHTML=`<button type="button" class="open" aria-label="Watch ${w[1]}"><img src="${M+w[0]}.jpg" alt="" loading="lazy"><span>${w[1]}<small>${w[2]}</small></span></button>`;let v,over=false;
  const mk=()=>{if(v)return;v=document.createElement('video');v.muted=v.loop=v.playsInline=true;v.src=M+w[0]+'.mp4';v.style.opacity=0;v.onplaying=()=>{v.style.opacity=1;c.classList.remove('wait')};v.onhush=()=>{c.classList.remove('wait');if(!over)v.pause()};$('img',c).after(v);if(b)v.addEventListener('volumechange',b.paint)};
  const b=mute.includes(w[0])?null:sndBtn(w[1],()=>v);
  if(b){b.onclick=()=>{mk();if(v.muted){c.classList.add('wait');shout(v);v.currentTime=0;v.play().catch(()=>hush(v))}else hush(v)};b.paint();c.append(b)}
