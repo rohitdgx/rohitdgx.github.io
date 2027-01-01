@@ -65,7 +65,7 @@ function drawStars(dt){s2.clearRect(0,0,SW,SH);const v=.00001*dt+warp*dt*.000016
 
 /* ---------- voyage ---------- */
 const stage=$('#stage'),PL=Planets($('#gl'),[0,1,2].map(i=>`assets/planet-${i}.jpg`)),P2=Planets($('#gl2'),['assets/planet-0.jpg']);
-const sats=['real-estate','creator-hook-reel','apple-ui-finance','creator-yt-intro','brand-ad','realestate-talk','split-screen-mg','agency-results-reel','creator-tips','kinetic-promo','stoic-talking-head','local-business-ui'].map((n,i,a)=>{const e=document.createElement('div');e.className='sat';e.innerHTML=`<img src="assets/l-${n}.jpg" alt=""><video muted loop playsinline preload="none" poster="assets/l-${n}.jpg"></video><i></i><q>${ICON}</q>`;e.onclick=()=>openLB(n);$('#orbit').append(e);return{e,v:$('video',e),d:$('i',e),n,a:-.85-i/a.length*Math.PI*2,on:null}});
+const sats=['real-estate','creator-hook-reel','apple-ui-finance','creator-yt-intro','brand-ad','realestate-talk','split-screen-mg','agency-results-reel','creator-tips','stoic-talking-head','local-business-ui'].map((n,i,a)=>{const e=document.createElement('div');e.className='sat';e.innerHTML=`<img src="assets/l-${n}.jpg" alt=""><video muted loop playsinline preload="none" poster="assets/l-${n}.jpg"></video><i></i><q>${ICON}</q>`;e.onclick=()=>openLB(n);$('#orbit').append(e);return{e,v:$('video',e),d:$('i',e),n,a:-.85-i/a.length*Math.PI*2,on:null}});
 const c0=$('#c0'),stops=$$('.stop'),devs=$$('.dev');devs.forEach(d=>d.style.visibility='visible');
 devs.forEach(d=>{const v=$('video',d),b=sndBtn(d.dataset.n,()=>v);v.addEventListener('volumechange',b.paint);b.onclick=()=>{if(v.muted){if(!v.src)v.src=v.dataset.src;shout(v);v.currentTime=0;v.play().catch(()=>hush(v))}else hush(v)};b.paint();d.append(b)});let W,H,mob,cw,ch;
 const play=(v,on)=>{if(on&&v.paused){if(!v.src)v.src=v.dataset.src;const p=v.play();p&&p.catch(()=>{})}else if(!on&&!v.paused){v.pause();if(loud===v)hush(v)}};
@@ -127,7 +127,6 @@ agency-results-reel|Agency results reel|Motion graphics, stats|v|ads
 saas-launch|SaaS product launch|Launch film|h|saas
 creator-hook-reel|Creator hook reel|Talking head, motion|v|talk
 flight-app-promo|Flight app promo|App launch|h|saas
-kinetic-promo|Kinetic promo|Kinetic text|v|ads
 split-screen-mg|Split-screen reel|Motion graphics|v|talk
 founder-talk|Founder story|Talking head, captions|h|talk
 creator-yt-intro|YouTube creator intro|Talking head, graphics|v|talk
